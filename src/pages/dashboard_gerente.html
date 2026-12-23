@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Panel - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 id="rs-titulo" class="font-semibold text-lg">Honorarios</h2>
+        <button data-nav="tareas.html" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold">Ver tareas</button>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-7xl mx-auto space-y-6 @container">
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+
+            <section id="aviso-declaraciones" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex flex-wrap items-center gap-3" aria-label="Declaraciones próximas">
+                <span id="aviso-declaraciones-icono" class="material-symbols-outlined text-primary" aria-hidden="true">event_note</span>
+                <span id="aviso-declaraciones-texto" role="status" class="flex-1 text-sm">Consultando declaraciones…</span>
+                <button id="aviso-declaraciones-mapa" type="button" class="text-primary text-sm font-semibold">Ver mapa de calor</button>
+            </section>
+
+            <div class="flex items-center justify-between gap-3 flex-wrap">
+                <div class="flex gap-2" role="group" aria-label="Tipo de cobros">
+                    <button type="button" data-rs-origen="honorarios" aria-pressed="true" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold bg-primary text-white">Honorarios</button>
+                    <button type="button" data-rs-origen="extras" aria-pressed="false" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold text-on-surface-variant">Servicios extra</button>
+                </div>
+                <label class="text-sm font-semibold flex items-center gap-3">Mes <input id="rs-mes" type="month" min="2000-01" max="2100-12" class="px-3 py-2 border border-outline-variant rounded-DEFAULT bg-surface-container-low text-sm"/></label>
+                <button id="rs-cobro-extra" type="button" data-nav="pagos.html" class="hidden text-primary text-sm font-semibold">Registrar cobro extra</button>
+                <button id="rs-actualizar" type="button" class="text-primary text-sm font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-lg" aria-hidden="true">refresh</span> Actualizar</button>
+            </div>
+            <div class="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-4">
+                <button type="button" data-nav="clientes.html" class="text-left flex flex-col items-start bg-surface-container-lowest border border-outline-variant rounded-xl p-5 hover:border-primary">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-3">Clientes activos</h3><div id="kpi-clientes" class="text-3xl font-bold">—</div>
+                </button>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-3">Previsto del mes</h3><div id="rs-previsto" class="text-3xl font-bold">—</div><div id="rs-previsto-detalle" class="text-xs text-on-surface-variant mt-2 space-y-1"></div>
+                    <button id="rs-preparar" type="button" class="hidden text-primary text-xs font-semibold mt-3"></button>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-3">Cobrado del mes</h3><div id="rs-cobrado" class="text-3xl font-bold text-secondary">—</div><div id="rs-cobrado-detalle" class="text-xs text-on-surface-variant mt-2 space-y-1"></div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-3">Por cobrar</h3><div id="rs-pendiente" class="text-3xl font-bold">—</div><div id="rs-pendiente-detalle" class="text-xs text-on-surface-variant mt-2 space-y-1"></div><p id="rs-corte" class="text-xs text-on-surface-variant mt-2"></p>
+                </div>
+            </div>
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <div class="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant">
+                    <div class="flex flex-wrap gap-2" role="tablist" aria-label="Consultas de cobros">
+                        <button id="rs-tab-pendientes" type="button" role="tab" aria-selected="true" aria-controls="rs-contenido" data-rs-tab="pendientes" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold">Pendientes</button>
+                        <button id="rs-tab-pagos" type="button" role="tab" aria-selected="false" aria-controls="rs-contenido" data-rs-tab="pagos" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold">Pagos recibidos</button>
+                        <button id="rs-tab-revisar" type="button" role="tab" aria-selected="false" aria-controls="rs-contenido" data-rs-tab="revisar" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold">Por revisar</button>
+                    </div>
+                    <input id="rs-buscar" type="search" maxlength="150" aria-label="Buscar cliente o documento" placeholder="Buscar cliente o documento…" class="w-full sm:w-64 px-3 py-2 border border-outline-variant rounded-DEFAULT bg-surface-container-low text-sm"/>
+                </div>
+                <p id="rs-cargando" role="status" class="hidden p-4 text-sm text-on-surface-variant">Actualizando…</p>
+                <div id="rs-contenido" role="tabpanel" aria-labelledby="rs-tab-pendientes" class="overflow-x-auto"></div>
+                <div id="rs-paginacion" class="hidden p-4 border-t border-outline-variant flex items-center justify-between gap-3 text-sm">
+                    <button id="rs-anterior" type="button" class="text-primary font-semibold disabled:opacity-40">Anterior</button><span id="rs-pagina"></span><button id="rs-siguiente" type="button" class="text-primary font-semibold disabled:opacity-40">Siguiente</button>
+                </div>
+            </section>
+            <details class="ayuda-contextual"><summary>Cómo se calculan los importes</summary><div><p>Honorarios muestra únicamente las mensualidades de los clientes. Los servicios extra se registran en Pagos y se consultan en su vista independiente.</p><p>Por cobrar incluye las obligaciones definidas hasta la fecha de corte. Cobrado usa la fecha de recepción del dinero, aunque corresponda a otros meses.</p><p>Los depósitos, retiros y transferencias entre cuentas no se suman como cobros.</p></div></details>
+
+            <details id="rs-trabajo" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <summary class="p-5 font-semibold cursor-pointer">Trabajo del equipo</summary>
+                <div class="px-5 flex flex-wrap gap-6 text-sm"><span>Tareas abiertas <strong id="kpi-tareas-pendientes">—</strong></span><span>Próximos vencimientos <strong id="kpi-vencimientos">—</strong></span><button type="button" data-nav="tareas.html?estado=requisitos_listos" class="text-primary">Por declarar <strong id="kpi-por-declarar">—</strong></button></div><p id="rs-error-trabajo" class="hidden p-5 text-sm text-error"></p>
+                <div class="p-5 border-b border-outline-variant flex justify-between items-center">
+                    <h3 class="font-semibold text-lg">Por atender</h3>
+                    <a data-nav="tareas.html" class="text-primary text-sm font-medium cursor-pointer">Ver todas</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tarea</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Asignada a</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Vence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-tareas-urgentes" class="divide-y divide-outline-variant">
+                            <tr><td colspan="4" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    </div>
+</main>
+<dialog id="rs-confirmar-preparacion" class="bg-surface-container-lowest text-on-surface p-6 rounded-xl border border-outline-variant w-full max-w-lg">
+    <h3 class="font-semibold text-lg">Definir mensualidades</h3><p id="rs-preparacion-detalle" class="my-4 text-sm"></p><p class="text-sm text-on-surface-variant">Se usarán los honorarios actuales. Los importes ya definidos se conservan.</p><p id="rs-error-preparar" role="status" class="text-error text-sm my-3"></p>
+    <div class="flex justify-end gap-3 mt-5"><button id="rs-cancelar-preparacion" type="button" class="px-3 py-2 text-sm">Cancelar</button><button id="rs-confirmar" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold">Definir importes</button></div>
+</dialog>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/tareas_ui.js"></script>
+<script src="../js/dashboard_gerente.js"></script>
+<script src="../js/resumen_gerente.js"></script>
+<script src="../js/aviso_declaraciones.js"></script>
+</body>
+</html>

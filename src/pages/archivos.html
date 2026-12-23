@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Archivos - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 class="font-semibold text-lg">Archivos</h2>
+        <button id="btn-subir-recurso" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1">
+            <span class="material-symbols-outlined text-lg">upload_file</span> Subir recurso
+        </button>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-6xl mx-auto space-y-4">
+
+            <p id="archivos-descripcion" class="text-sm text-on-surface-variant"></p>
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="mensaje-ok" class="hidden fixed bottom-8 right-6 z-50 shadow-lg bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3 transition-opacity"></div>
+
+            <!-- Filtros -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span>
+                    <input id="input-buscar" class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Buscar por nombre, tarea o cliente..." type="text"/>
+                </div>
+                <select id="filtro-tipo" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Todos los tipos</option>
+                    <option value="documento_tarea">Documentos de tareas</option>
+                    <option value="comprobante_pago">Comprobantes de pago</option>
+                    <option value="recurso_compartido">Recursos compartidos</option>
+                </select>
+                <select id="filtro-usuario" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Todos los trabajadores</option>
+                </select>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-outline-variant bg-surface">
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Archivo</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tipo</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Contexto</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Subido por</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Fecha</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-archivos" class="divide-y divide-outline-variant">
+                        <tr><td colspan="6" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p id="contador-archivos" class="text-xs text-on-surface-variant"></p>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Subir recurso -->
+<div id="modal-subir-recurso" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md space-y-3">
+        <h3 class="font-semibold text-lg mb-2">Subir recurso compartido</h3>
+
+        <input id="sr-nombre" type="text" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Nombre del recurso"/>
+
+        <label id="sr-drop-label" for="sr-archivo" class="flex flex-col items-center justify-center gap-1 border-2 border-dashed border-outline-variant rounded-DEFAULT p-6 text-center cursor-pointer hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-2xl text-on-surface-variant">upload_file</span>
+            <span id="sr-archivo-nombre" class="text-sm text-on-surface-variant">Haz clic para elegir un archivo</span>
+        </label>
+        <input id="sr-archivo" type="file" class="hidden"/>
+
+        <div id="modal-error-recurso" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="sr-cancelar" type="button" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="sr-guardar" type="button" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Subir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Compartir recurso -->
+<div id="modal-compartir-recurso" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md space-y-3">
+        <h3 class="font-semibold text-lg mb-2">Compartir recurso</h3>
+        <p id="cr-nombre-recurso" class="text-sm text-on-surface-variant"></p>
+
+        <select id="cr-usuario" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></select>
+        <select id="cr-permiso" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+            <option value="lectura">Puede ver</option>
+            <option value="edicion">Puede editar</option>
+        </select>
+
+        <div id="modal-error-compartir" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="cr-cancelar" type="button" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="cr-guardar" type="button" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Compartir</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/archivos.js"></script>
+</body>
+</html>

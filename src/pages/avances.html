@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Avances - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<link href="../css/avances.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) document.documentElement.classList.add('colapsado');
+    if (window.electronAPI.storeGetSync('temaOscuro')) document.documentElement.classList.add('dark');
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center h-16 shrink-0 px-6 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 class="font-semibold text-lg">Avances</h2>
+    </header>
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-7xl mx-auto space-y-4">
+            <div id="mensaje-error" role="alert" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="control-avances" class="space-y-4"></div>
+        </div>
+    </div>
+</main>
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/avances.js"></script>
+<script src="../js/avances_pagina.js"></script>
+</body>
+</html>

@@ -1,0 +1,381 @@
+let clientesCache = [];
+let usuariosCache = [];
+let esGerente = false;
+let clienteAReasignar = null;
+let clienteAEditar = null;
+
+(async function inicializar() {
+  const usuario = await requerirSesion();
+  if (!usuario) return;
+  esGerente = usuario.rol === 'gerente';
+  document.getElementById('nc-responsabilidad-wrap').classList.toggle('hidden', !esGerente);
+  document.getElementById('btn-compartir-clientes').classList.toggle('hidden', !esGerente);
+  document.getElementById('btn-compartir-clientes').addEventListener('click', compartirTodosClientes);
+
+  // Usuarios (para el modal de reasignar) y clientes son peticiones
+  // independientes: se piden en paralelo más abajo junto con cargarClientes(),
+  // en vez de esperar una antes de pedir la otra.
+  const promesaUsuarios = esGerente
+    ? api.listarUsuarios().catch(() => [])
+    : Promise.resolve([]);
+
+  document.getElementById('input-buscar').addEventListener('input', renderizarTabla);
+  const filtroGrupo = document.createElement('select');
+  filtroGrupo.id = 'filtro-grupo-clientes';
+  filtroGrupo.className = 'px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm';
+  filtroGrupo.setAttribute('aria-label', 'Grupo de contribuyentes');
+  filtroGrupo.innerHTML = '<option value="">Todos los clientes</option><option value="pendientes">Régimen por confirmar</option><option value="mensual">Mensuales</option><option value="semestral">Semestrales</option><option value="empresas">Empresas</option><option value="populares">Negocios populares</option>';
+  document.getElementById('input-buscar').parentElement.after(filtroGrupo);
+  filtroGrupo.addEventListener('change', renderizarTabla);
+
+  document.getElementById('btn-nuevo-cliente').addEventListener('click', () => {
+    document.getElementById('nc-nombre').value = '';
+    document.getElementById('nc-ruc').value = '';
+    document.getElementById('nc-telefono').value = '';
+    document.getElementById('nc-email').value = '';
+    document.getElementById('nc-observacion').value = '';
+    document.getElementById('nc-responsabilidad').value = 'individual';
+    document.getElementById('nc-regimen-tributario').value = 'por_confirmar';
+    document.getElementById('nc-medio-declaracion').value = '';
+    seleccionarTipoId('nc', 'ruc');
+    document.getElementById('modal-nuevo-cliente').classList.remove('hidden');
+  });
+  document.getElementById('nc-cancelar').addEventListener('click', () => {
+    document.getElementById('modal-nuevo-cliente').classList.add('hidden');
+    document.getElementById('nc-mensaje-error').classList.add('hidden');
+  });
+  document.getElementById('nc-guardar').addEventListener('click', crearCliente);
+  document.getElementById('nc-ruc').addEventListener('input', soloNumerosCliente);
+  document.getElementById('nc-tipo-cedula').addEventListener('click', () => seleccionarTipoId('nc', 'cedula'));
+  document.getElementById('nc-tipo-ruc').addEventListener('click', () => seleccionarTipoId('nc', 'ruc'));
+
+  document.getElementById('ec-cancelar').addEventListener('click', () => {
+    document.getElementById('modal-editar-cliente').classList.add('hidden');
+    document.getElementById('ec-mensaje-error').classList.add('hidden');
+  });
+  document.getElementById('ec-guardar').addEventListener('click', guardarEdicionCliente);
+  document.getElementById('ec-ruc').addEventListener('input', soloNumerosCliente);
+  document.getElementById('ec-tipo-cedula').addEventListener('click', () => seleccionarTipoId('ec', 'cedula'));
+  document.getElementById('ec-tipo-ruc').addEventListener('click', () => seleccionarTipoId('ec', 'ruc'));
+
+  document.getElementById('ra-cancelar').addEventListener('click', () => {
+    document.getElementById('modal-reasignar').classList.add('hidden');
+    document.getElementById('ra-mensaje-error').classList.add('hidden');
+  });
+  document.getElementById('ra-guardar').addEventListener('click', confirmarReasignacion);
+
+  document.getElementById('btn-exportar-clientes').addEventListener('click', async () => {
+    try {
+      await api.exportarClientesCSV();
+    } catch (error) {
+      mostrarError('No se pudo exportar: ' + error.message);
+    }
+  });
+
+  const [usuarios] = await Promise.all([promesaUsuarios, cargarClientes()]);
+  usuariosCache = usuarios;
+})();
+
+function soloNumerosCliente(evento) {
+  evento.target.value = evento.target.value.replace(/\D/g, '');
+}
+
+// El usuario elige explícitamente si va a escribir cédula o RUC (en vez de
+// que el sistema lo adivine por la longitud de lo que ya escribió): ajusta
+// el límite de dígitos del campo y el placeholder, y muestra el selector de
+// tipo de contribuyente/régimen tributario solo para RUC — esos datos
+// deciden el calendario SRI, que no aplica a clientes con solo cédula.
+function seleccionarTipoId(prefijo, tipo) {
+  const inputId = document.getElementById(`${prefijo}-ruc`);
+  const wrapTipoContribuyente = document.getElementById(`${prefijo}-tipo-contribuyente-wrap`);
+  const btnCedula = document.getElementById(`${prefijo}-tipo-cedula`);
+  const btnRuc = document.getElementById(`${prefijo}-tipo-ruc`);
+  const esRuc = tipo === 'ruc';
+
+  btnCedula.classList.toggle('bg-primary', !esRuc);
+  btnCedula.classList.toggle('text-white', !esRuc);
+  btnCedula.classList.toggle('text-on-surface-variant', esRuc);
+  btnRuc.classList.toggle('bg-primary', esRuc);
+  btnRuc.classList.toggle('text-white', esRuc);
+  btnRuc.classList.toggle('text-on-surface-variant', !esRuc);
+
+  inputId.maxLength = esRuc ? 13 : 10;
+  inputId.placeholder = esRuc ? 'RUC (13 dígitos)' : 'Cédula (10 dígitos)';
+  inputId.dataset.tipo = tipo;
+  if (inputId.value.length > inputId.maxLength) {
+    inputId.value = inputId.value.slice(0, inputId.maxLength);
+  }
+
+  wrapTipoContribuyente.classList.toggle('hidden', !esRuc);
+}
+
+async function cargarClientes() {
+  try {
+    clientesCache = await api.listarClientes();
+    renderizarTabla();
+  } catch (error) {
+    mostrarError('No se pudieron cargar los clientes: ' + error.message, 'mensaje-error');
+  }
+}
+
+function renderizarTabla() {
+  const texto = document.getElementById('input-buscar').value.toLowerCase();
+  const grupo = document.getElementById('filtro-grupo-clientes')?.value || '';
+  const coincideGrupo = c => {
+    if (!grupo) return true;
+    if (grupo === 'pendientes') return c.regimen_tributario === 'por_confirmar';
+    if (grupo === 'empresas') return c.tipo_contribuyente === 'sociedad';
+    if (grupo === 'populares') return c.regimen_tributario === 'rimpe_negocio_popular';
+    const frecuencia = c.regimen_tributario === 'rimpe_negocio_popular' ? 'no_aplica' : c.periodicidad_iva || (c.regimen_tributario === 'rimpe_emprendedor' ? 'semestral' : 'mensual');
+    return c.regimen_tributario !== 'por_confirmar' && c.ruc_cedula.length === 13 && frecuencia === grupo;
+  };
+  const filtrados = clientesCache.filter(
+    (c) => coincideGrupo(c) && (c.nombre_cliente.toLowerCase().includes(texto) || c.ruc_cedula.includes(texto))
+  );
+
+  const tbody = document.getElementById('tabla-clientes');
+  if (filtrados.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-on-surface-variant">No se encontraron clientes.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtrados
+    .map((c) => {
+      const tieneRuc = c.ruc_cedula.length === 13;
+      const badge = tieneRuc
+        ? '<span class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-primary-container text-on-primary-container">RUC</span>'
+        : '<span class="ml-2 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-surface-container-high text-on-surface-variant">Cédula</span>';
+
+      const acciones = [
+        `<button class="text-primary text-xs font-semibold hover:underline" data-ficha="${c.id}">Ficha</button>`,
+        `<button class="text-primary text-xs font-semibold hover:underline" data-editar="${c.id}">Editar</button>`,
+      ];
+      if (tieneRuc) {
+        acciones.push(`<button class="text-secondary text-xs font-semibold hover:underline" data-ver-calendario="${c.id}">Calendario</button>`);
+      }
+      if (esGerente) {
+        acciones.push(`<button class="text-primary text-xs font-semibold hover:underline" data-reasignar="${c.id}">Reasignar</button>`);
+      }
+
+      return `
+    <tr class="hover:bg-surface-container-low">
+      <td class="p-3 font-medium"><span class="cursor-pointer hover:text-primary hover:underline" data-ficha="${c.id}">${escaparHtml(c.nombre_cliente)}</span></td>
+      <td class="p-3 text-on-surface-variant">${escaparHtml(c.ruc_cedula)}${badge}</td>
+      <td class="p-3 text-on-surface-variant">${escaparHtml(c.equipo_responsable ? 'Todo el equipo' : c.responsable_nombre || `Usuario #${c.usuario_responsable_id}`)}</td>
+      <td class="p-3 text-right space-x-3">${acciones.join('')}</td>
+    </tr>`;
+    })
+    .join('');
+
+  tbody.querySelectorAll('[data-ficha]').forEach((el) => {
+    el.addEventListener('click', () => window.electronAPI.navegar(`cliente_detalle.html?id=${el.dataset.ficha}`));
+  });
+  tbody.querySelectorAll('[data-editar]').forEach((boton) => {
+    boton.addEventListener('click', () => abrirModalEditar(boton.dataset.editar));
+  });
+  tbody.querySelectorAll('[data-ver-calendario]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      window.electronAPI.navegar(`calendario.html?cliente_id=${boton.dataset.verCalendario}`);
+    });
+  });
+  tbody.querySelectorAll('[data-reasignar]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      clienteAReasignar = boton.dataset.reasignar;
+      abrirModalReasignar();
+    });
+  });
+}
+
+function abrirModalReasignar() {
+  const select = document.getElementById('ra-usuario-id');
+  const opciones = usuariosCache.filter((u) => u.activo && ['gerente', 'trabajador'].includes(u.rol?.codigo));
+  select.innerHTML = '<option value="equipo">Todo el equipo</option>' +
+    opciones.map((u) => `<option value="${u.id}">${escaparHtml(u.nombre)}</option>`).join('');
+  const cliente = clientesCache.find(c => String(c.id) === String(clienteAReasignar));
+  select.value = cliente?.equipo_responsable ? 'equipo' : String(cliente?.usuario_responsable_id || '');
+  document.getElementById('ra-mensaje-error').classList.add('hidden');
+  document.getElementById('modal-reasignar').classList.remove('hidden');
+}
+
+function validarDatosCliente({ nombre, ruc, telefono, email, tipo }, idError) {
+  if (!nombre || !ruc) {
+    mostrarError('El nombre y el RUC/Cédula son obligatorios.', idError);
+    return false;
+  }
+
+  const longitudEsperada = tipo === 'ruc' ? 13 : 10;
+  const regex = new RegExp(`^\\d{${longitudEsperada}}$`);
+  if (!regex.test(ruc)) {
+    mostrarError(
+      tipo === 'ruc'
+        ? 'El RUC debe contener exactamente 13 números, sin letras ni espacios.'
+        : 'La cédula debe contener exactamente 10 números, sin letras ni espacios.',
+      idError
+    );
+    return false;
+  }
+
+  if (telefono) {
+    const telRegex = /^\d{7,15}$/;
+    if (!telRegex.test(telefono)) {
+      mostrarError('El teléfono debe contener solo números (entre 7 y 15 dígitos).', idError);
+      return false;
+    }
+  }
+
+  if (email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      mostrarError('Por favor, ingresa un correo electrónico válido.', idError);
+      return false;
+    }
+  }
+
+  return true;
+}
+
+async function crearCliente() {
+  const nombre = document.getElementById('nc-nombre').value.trim();
+  const inputRuc = document.getElementById('nc-ruc');
+  const ruc = inputRuc.value.trim();
+  const tipo = inputRuc.dataset.tipo;
+  const tipoContribuyente = document.getElementById('nc-tipo-contribuyente').value;
+  const regimenTributario = document.getElementById('nc-regimen-tributario').value;
+  const medioDeclaracion = document.getElementById('nc-medio-declaracion').value.trim();
+  const telefono = document.getElementById('nc-telefono').value.trim();
+  const email = document.getElementById('nc-email').value.trim();
+
+  if (!validarDatosCliente({ nombre, ruc, telefono, email, tipo }, 'nc-mensaje-error')) return;
+
+  try {
+    await api.crearCliente({
+      nombre_cliente: nombre,
+      ruc_cedula: ruc,
+      tipo_contribuyente: tipo === 'ruc' && tipoContribuyente ? tipoContribuyente : null,
+      regimen_tributario: tipo === 'ruc' ? regimenTributario : null,
+      medio_declaracion: medioDeclaracion || null,
+      telefono: telefono || null,
+      email: email || null,
+      observacion: document.getElementById('nc-observacion').value.trim() || null,
+      equipo_responsable: esGerente && document.getElementById('nc-responsabilidad').value === 'equipo',
+    });
+
+    document.getElementById('modal-nuevo-cliente').classList.add('hidden');
+    document.getElementById('nc-mensaje-error').classList.add('hidden');
+
+    // Limpiamos los inputs
+    ['nc-nombre', 'nc-ruc', 'nc-telefono', 'nc-email', 'nc-observacion'].forEach((id) => (document.getElementById(id).value = ''));
+    document.getElementById('nc-tipo-contribuyente').value = '';
+    document.getElementById('nc-regimen-tributario').value = 'por_confirmar';
+    document.getElementById('nc-medio-declaracion').value = '';
+    document.getElementById('nc-tipo-contribuyente-wrap').classList.add('hidden');
+
+    mostrarOkLocal('Cliente creado correctamente.');
+    await cargarClientes();
+  } catch (error) {
+    mostrarError('No se pudo crear el cliente: ' + error.message, 'nc-mensaje-error');
+  }
+}
+
+function abrirModalEditar(id) {
+  const c = clientesCache.find((cliente) => cliente.id == id);
+  if (!c) return;
+
+  clienteAEditar = id;
+  document.getElementById('ec-nombre').value = c.nombre_cliente || '';
+  document.getElementById('ec-ruc').value = c.ruc_cedula || '';
+  document.getElementById('ec-tipo-contribuyente').value = c.tipo_contribuyente || '';
+  document.getElementById('ec-regimen-tributario').value = c.regimen_tributario || 'general';
+  document.getElementById('ec-medio-declaracion').value = c.medio_declaracion || '';
+  document.getElementById('ec-telefono').value = c.telefono || '';
+  document.getElementById('ec-email').value = c.email || '';
+  seleccionarTipoId('ec', c.ruc_cedula && c.ruc_cedula.length === 13 ? 'ruc' : 'cedula');
+
+  document.getElementById('ec-mensaje-error').classList.add('hidden');
+  document.getElementById('modal-editar-cliente').classList.remove('hidden');
+}
+
+async function guardarEdicionCliente() {
+  const nombre = document.getElementById('ec-nombre').value.trim();
+  const inputRuc = document.getElementById('ec-ruc');
+  const ruc = inputRuc.value.trim();
+  const tipo = inputRuc.dataset.tipo;
+  const tipoContribuyente = document.getElementById('ec-tipo-contribuyente').value;
+  const regimenTributario = document.getElementById('ec-regimen-tributario').value;
+  const medioDeclaracion = document.getElementById('ec-medio-declaracion').value.trim();
+  const telefono = document.getElementById('ec-telefono').value.trim();
+  const email = document.getElementById('ec-email').value.trim();
+
+  if (!validarDatosCliente({ nombre, ruc, telefono, email, tipo }, 'ec-mensaje-error')) return;
+
+  try {
+    await api.editarCliente(clienteAEditar, {
+      nombre_cliente: nombre,
+      ruc_cedula: ruc,
+      tipo_contribuyente: tipo === 'ruc' && tipoContribuyente ? tipoContribuyente : null,
+      regimen_tributario: tipo === 'ruc' ? regimenTributario : null,
+      medio_declaracion: medioDeclaracion || null,
+      telefono: telefono || null,
+      email: email || null,
+    });
+
+    document.getElementById('modal-editar-cliente').classList.add('hidden');
+    mostrarOkLocal('Cliente actualizado correctamente.');
+    await cargarClientes();
+  } catch (error) {
+    mostrarError('No se pudo actualizar: ' + error.message, 'ec-mensaje-error');
+  }
+}
+
+async function confirmarReasignacion() {
+  const valor = document.getElementById('ra-usuario-id').value;
+  const equipo = valor === 'equipo';
+  const nuevoId = equipo ? null : parseInt(valor, 10);
+  if (!equipo && !nuevoId) {
+    mostrarError('Selecciona a quién reasignar.', 'ra-mensaje-error');
+    return;
+  }
+  const boton = document.getElementById('ra-guardar');
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try {
+    await api.reasignarCliente(clienteAReasignar, nuevoId, equipo);
+    document.getElementById('modal-reasignar').classList.add('hidden');
+    mostrarOkLocal('Cliente reasignado correctamente.');
+    await cargarClientes();
+  } catch (error) {
+    mostrarError('No se pudo reasignar: ' + error.message, 'ra-mensaje-error');
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function compartirTodosClientes() {
+  if (!esGerente) return;
+  const boton = document.getElementById('btn-compartir-clientes');
+  if (boton.disabled) return;
+  const pendientes = clientesCache.filter(c => !c.equipo_responsable).length;
+  if (!pendientes) {
+    mostrarOkLocal('Todos los clientes ya están compartidos.');
+    return;
+  }
+  if (!confirmar('¿Compartir todos los clientes activos con el equipo? Cualquier trabajadora podrá abrir y actualizar sus fichas.')) return;
+  boton.disabled = true;
+  try {
+    const resultado = await api.compartirTodosClientes();
+    mostrarOkLocal(`${resultado.actualizados} clientes compartidos con el equipo.`);
+    await cargarClientes();
+  } catch (error) {
+    mostrarError('No se pudieron compartir los clientes: ' + error.message, 'mensaje-error');
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function mostrarOkLocal(mensaje) {
+  const el = document.getElementById('mensaje-ok');
+  el.textContent = mensaje;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 4000);
+}
+

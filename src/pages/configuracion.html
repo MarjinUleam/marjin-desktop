@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Configuración - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 class="font-semibold text-lg">Configuración</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-5xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-6 items-start">
+
+                <!-- Columna izquierda: identidad + navegación -->
+                <div class="space-y-4 md:sticky md:top-0">
+                    <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col items-center text-center">
+                        <div class="relative w-24 h-24 shrink-0">
+                            <div id="avatar-preview" class="w-24 h-24 rounded-[9999px] bg-primary text-on-primary flex items-center justify-center text-2xl font-bold overflow-hidden select-none">--</div>
+                            <button id="btn-cambiar-avatar" type="button" title="Cambiar foto"
+                                    class="absolute -bottom-1 -right-1 w-8 h-8 rounded-[9999px] border-2 border-surface-container-lowest bg-primary text-white flex items-center justify-center shadow-md hover:bg-primary-container">
+                                <span class="material-symbols-outlined text-base leading-none">photo_camera</span>
+                            </button>
+                            <input id="input-avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden"/>
+                        </div>
+                        <h3 id="perfil-nombre" class="font-semibold mt-4 truncate w-full">Cargando...</h3>
+                        <p id="perfil-rol" class="text-xs text-on-surface-variant"></p>
+                        <p id="perfil-email" class="text-xs text-on-surface-variant mt-1 truncate w-full"></p>
+                        <button id="btn-quitar-avatar" type="button" class="hidden mt-3 text-xs text-error font-semibold hover:underline">Quitar foto</button>
+                        <div id="msg-avatar" class="hidden text-xs rounded-DEFAULT px-2 py-1.5 mt-3 w-full"></div>
+                    </div>
+
+                    <nav class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex md:flex-col text-sm">
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="perfil">
+                            <span class="material-symbols-outlined text-lg">person</span><span class="hidden sm:inline">Perfil</span>
+                        </button>
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="apariencia">
+                            <span class="material-symbols-outlined text-lg">palette</span><span class="hidden sm:inline">Apariencia</span>
+                        </button>
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="seguridad">
+                            <span class="material-symbols-outlined text-lg">lock</span><span class="hidden sm:inline">Seguridad</span>
+                        </button>
+                        <button id="tab-btn-negocio" class="hidden tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="negocio">
+                            <span class="material-symbols-outlined text-lg">business_center</span><span class="hidden sm:inline">Negocio</span>
+                        </button>
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="servidor">
+                            <span class="material-symbols-outlined text-lg">dns</span><span class="hidden sm:inline">Servidor</span>
+                        </button>
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="dispositivos">
+                            <span class="material-symbols-outlined text-lg">devices</span><span class="hidden sm:inline">Dispositivos</span>
+                        </button>
+                        <button class="tab-cfg flex-1 md:flex-none flex items-center justify-center md:justify-start gap-2 px-4 py-3 font-medium text-on-surface-variant hover:bg-surface-container-low" data-tab="acerca-de">
+                            <span class="material-symbols-outlined text-lg">info</span><span class="hidden sm:inline">Acerca de</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Columna derecha: contenido de la pestaña activa -->
+                <div>
+
+                    <!-- Perfil: solo datos del usuario -->
+                    <section id="panel-perfil" class="tab-panel space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Mi información</h3>
+                                <p class="text-xs text-on-surface-variant mt-1">Foto y teléfono visibles para el equipo.</p>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div id="msg-telefono" class="hidden text-sm rounded-DEFAULT px-3 py-2"></div>
+                                <div>
+                                    <label class="block text-xs text-on-surface-variant mb-1" for="cfg-telefono">Número de teléfono</label>
+                                    <input id="cfg-telefono" type="text" placeholder="Número de teléfono"
+                                           class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                </div>
+                                <button id="btn-guardar-telefono" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-primary-container">
+                                    Guardar teléfono
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Apariencia -->
+                    <section id="panel-apariencia" class="tab-panel hidden space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Apariencia</h3>
+                            </div>
+                            <div class="p-5 flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-lg text-on-surface-variant">dark_mode</span>
+                                    <span class="text-sm font-medium">Modo oscuro</span>
+                                </div>
+                                <button id="toggle-tema-oscuro" type="button" role="switch" aria-checked="false"
+                                        class="relative inline-flex h-6 w-11 items-center rounded-full bg-outline-variant transition-colors shrink-0">
+                                    <span class="toggle-knob inline-block h-4 w-4 translate-x-1 transform rounded-full bg-surface-container-lowest transition-transform"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Seguridad -->
+                    <section id="panel-seguridad" class="tab-panel hidden space-y-6">
+                        <div id="banner-forzar-password" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3 flex gap-2 items-start">
+                            <span class="material-symbols-outlined text-lg">lock_reset</span>
+                            <span>Tu contraseña es temporal. Debes cambiarla antes de seguir usando Marjin.</span>
+                        </div>
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Cambiar mi contraseña</h3>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div id="msg-password" class="hidden text-sm rounded-DEFAULT px-3 py-2"></div>
+                                <input id="cfg-password-nueva" type="password" placeholder="Nueva contraseña"
+                                       class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                <input id="cfg-password-confirmar" type="password" placeholder="Confirmar nueva contraseña"
+                                       class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                <button id="btn-guardar-password" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-primary-container">
+                                    Guardar contraseña
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Negocio: ajustes globales del negocio, solo Gerente. Separado de
+                         "Servidor" a propósito: esa pestaña es provisional (solo la URL
+                         del backend, hasta que haya un servidor permanente) y esto no lo es. -->
+                    <section id="panel-negocio" class="tab-panel hidden space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Avisos de vencimientos SRI</h3>
+                                <p class="text-xs text-on-surface-variant mt-1">Anticipación de avisos para todo el equipo.</p>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div id="msg-dias-aviso" class="hidden text-sm rounded-DEFAULT px-3 py-2"></div>
+                                <div>
+                                    <label class="block text-xs text-on-surface-variant mb-1" for="cfg-dias-aviso">Días de anticipación</label>
+                                    <input id="cfg-dias-aviso" type="number" min="1" max="60" placeholder="5"
+                                           class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                </div>
+                                <button id="btn-guardar-dias-aviso" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-primary-container">
+                                    Guardar
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Servidor: PROVISIONAL, solo hasta tener un servidor permanente -->
+                    <section id="panel-servidor" class="tab-panel hidden space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Servidor</h3>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div id="msg-servidor" class="hidden text-sm rounded-DEFAULT px-3 py-2"></div>
+                                <input id="cfg-api-url" type="text" placeholder="http://localhost:8000"
+                                       class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
+                                <button id="btn-guardar-servidor" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-primary-container">
+                                    Guardar servidor
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Dispositivos -->
+                    <section id="panel-dispositivos" class="tab-panel hidden space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Dispositivos</h3>
+                                <p class="text-sm text-on-surface-variant mt-1" id="descripcion-dispositivos">Cargando...</p>
+                            </div>
+                            <div id="msg-dispositivos" class="hidden text-sm rounded-DEFAULT px-3 py-2 mx-5 mt-3"></div>
+                            <div id="lista-dispositivos" class="divide-y divide-outline-variant">
+                                <div class="p-5 text-sm text-on-surface-variant">Cargando...</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Acerca de -->
+                    <section id="panel-acerca-de" class="tab-panel hidden space-y-6">
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 flex items-center gap-4">
+                                <div class="w-14 h-14 rounded-2xl bg-primary text-on-primary flex items-center justify-center font-bold text-xl shrink-0">M</div>
+                                <div>
+                                    <h3 class="font-semibold text-on-surface">Marjin</h3>
+                                    <p class="text-sm text-on-surface-variant">Versión <span id="acerca-version">--</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                            <div class="p-5 border-b border-outline-variant">
+                                <h3 class="font-semibold text-on-surface">Actualizaciones</h3>
+                            </div>
+                            <div class="p-5 space-y-3">
+                                <div id="msg-actualizacion" class="hidden text-sm rounded-DEFAULT px-3 py-2"></div>
+                                <button id="btn-comprobar-actualizacion" class="border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-surface-container-low flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-lg">refresh</span> Comprobar actualizaciones
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/configuracion.js"></script>
+</body>
+</html>

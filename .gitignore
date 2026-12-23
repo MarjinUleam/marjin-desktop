@@ -1,0 +1,9 @@
+.env
+node_modules/
+dist/
+src/css/tailwind-build.css
+venv/
+.vscode/
+.idea/
+Thumbs.db
+*.log

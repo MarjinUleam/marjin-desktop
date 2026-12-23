@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mapa de calor de clientes - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<link href="../css/mapa_clientes.css" rel="stylesheet"/>
+<script>
+if (window.electronAPI) {
+  if (window.electronAPI.storeGetSync('sidebarColapsado')) document.documentElement.classList.add('colapsado');
+  if (window.electronAPI.storeGetSync('temaOscuro')) document.documentElement.classList.add('dark');
+  const sesion = window.electronAPI.storeGetSync('usuarioActual');
+  if (sesion?.rol) document.documentElement.classList.add('rol-' + sesion.rol);
+}
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+<main class="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
+  <header class="flex items-center gap-3 h-16 px-6 shrink-0 bg-surface-container-lowest border-b border-outline-variant">
+    <button id="mc-volver" type="button" aria-label="Volver al calendario" class="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span></button>
+    <h1 class="font-semibold text-lg flex-1">Mapa de calor de clientes</h1>
+    <button id="mc-actualizar" type="button" class="text-primary text-sm font-semibold px-3 py-2">Actualizar</button>
+  </header>
+  <div class="flex-1 overflow-y-auto p-6">
+    <div class="max-w-7xl mx-auto space-y-4">
+      <p id="mc-error" role="alert" class="hidden bg-error-container text-on-error-container p-4 rounded-xl text-sm"></p>
+      <p id="mc-cargando" role="status" class="text-sm text-on-surface-variant">Consultando declaraciones…</p>
+      <div id="mc-resultados" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <p id="mc-periodo" class="text-sm text-on-surface-variant flex-1"></p>
+          <label class="sr-only" for="mc-buscar">Buscar cliente o documento</label>
+          <input id="mc-buscar" type="search" placeholder="Buscar cliente o RUC" class="w-full sm:w-72 border border-outline-variant rounded-DEFAULT bg-surface-container-low px-3 py-2 text-sm"/>
+        </div>
+        <div id="mc-niveles" class="grid grid-cols-2 lg:grid-cols-4 gap-3" role="group" aria-label="Filtrar por urgencia"></div>
+        <div class="flex items-center justify-between gap-3"><p id="mc-resumen" role="status" class="text-sm text-on-surface-variant"></p><button id="mc-todos" type="button" class="text-primary text-sm font-semibold">Ver todos</button></div>
+        <div id="mc-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        <p id="mc-vacio" role="status" class="hidden text-center text-on-surface-variant p-8 bg-surface-container-lowest border border-outline-variant rounded-xl"></p>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/mapa_clientes.js"></script>
+</body>
+</html>

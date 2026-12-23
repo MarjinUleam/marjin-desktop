@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Calendario SRI - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 id="cal-titulo" class="font-semibold text-lg truncate">Agenda tributaria</h2>
+        <div class="flex items-center gap-2">
+            <button id="cal-mapa-clientes" type="button" class="border border-outline-variant text-primary px-3 py-2 rounded-DEFAULT text-sm font-semibold">Mapa de calor</button>
+            <div id="acciones-gerente" class="hidden flex items-center gap-2">
+                <button id="btn-generar" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1">
+                    <span class="material-symbols-outlined text-lg">event_repeat</span> Generar/actualizar año
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-7xl mx-auto space-y-4">
+
+            <details class="ayuda-contextual">
+                <summary>Ayuda del calendario</summary>
+                <div>
+                    <p>La agenda usa el día de atención acordado con cada cliente. El vencimiento tributario se conserva y se muestra al abrir el día.</p>
+                    <p>Las declaraciones se preparan en equipo. «Iniciar declaración» abre el trabajo de esa fecha.</p>
+                </div>
+            </details>
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="mensaje-ok" class="hidden fixed bottom-8 right-6 z-50 shadow-lg bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3 transition-opacity"></div>
+
+            <!-- Filtros -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span>
+                    <input id="input-buscar" class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Buscar cliente..." type="text"/>
+                </div>
+                <select id="filtro-tipo" aria-label="Tipo de declaración" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Todas las declaraciones</option>
+                    <option value="iva_mensual">IVA / Retenciones mensual</option>
+                    <option value="iva_semestral">IVA semestral (RIMPE Emprendedor)</option>
+                    <option value="renta_anual">Impuesto a la Renta anual</option>
+                </select>
+                <select id="filtro-anio" aria-label="Año del calendario" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></select>
+                <button id="filtro-proximos" type="button" aria-pressed="false" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low whitespace-nowrap">
+                    Solo próximos 15 días
+                </button>
+            </div>
+
+            <div id="cal-leyenda" class="flex flex-wrap gap-2" aria-label="Tipos de declaración"></div>
+            <!-- Calendario -->
+                <div id="cal-panel" class="w-full min-w-0 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-surface">
+                        <div class="flex items-center gap-4">
+                            <h3 id="cal-mes-titulo" class="font-semibold text-lg text-on-surface"></h3>
+                            <div class="flex items-center gap-1">
+                                <button id="cal-mes-anterior" type="button" class="p-1 rounded hover:bg-surface-container-low text-on-surface-variant transition-colors"><span class="material-symbols-outlined">chevron_left</span></button>
+                                <button id="cal-mes-siguiente" type="button" class="p-1 rounded hover:bg-surface-container-low text-on-surface-variant transition-colors"><span class="material-symbols-outlined">chevron_right</span></button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="cal-actualizar" type="button" title="Actualizar calendario" aria-label="Actualizar calendario" class="p-1.5 rounded hover:bg-surface-container-low text-on-surface-variant"><span class="material-symbols-outlined" aria-hidden="true">refresh</span></button>
+                            <button id="cal-hoy" type="button" class="text-sm font-semibold text-primary hover:bg-primary-fixed hover:text-on-primary-fixed px-3 py-1.5 rounded transition-colors">Hoy</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-7 border-b border-outline-variant bg-surface-container-low">
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Lun</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Mar</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Mié</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Jue</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Vie</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Sáb</div>
+                        <div class="py-2 text-center text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Dom</div>
+                    </div>
+                    <p id="cal-sin-fechas" role="status" class="hidden px-4 py-3 text-sm text-on-surface-variant border-b border-outline-variant"></p>
+                    <div id="cal-grid" class="grid grid-cols-7 gap-px bg-outline-variant flex-1"></div>
+                </div>
+
+            <p id="contador-vencimientos" class="text-xs text-on-surface-variant"></p>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Detalle de un día (todos los clientes con vencimiento ese día) -->
+<div id="modal-dia" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-lg max-h-[80vh] flex flex-col space-y-3">
+        <div class="flex items-center justify-between">
+            <h3 id="dia-titulo" class="font-semibold text-lg"></h3>
+            <button id="dia-cerrar" type="button" class="text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div id="dia-lista" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/calendario.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tareas - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 class="font-semibold text-lg">Tareas</h2>
+        <div class="flex items-center gap-2">
+            <button id="btn-exportar-tareas" type="button" class="border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1 hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-lg">download</span> Exportar
+            </button>
+            <button id="btn-nueva-tarea" class="hidden bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold">+ Nueva Tarea</button>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-6xl mx-auto space-y-4">
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div id="fila-filtro-estado" class="flex gap-2">
+                    <button class="filtro-estado px-3 py-1.5 rounded-full text-xs font-semibold bg-primary text-white" data-estado="">Todas</button>
+                    <button class="filtro-estado px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="pendiente">Pendientes</button>
+                    <button class="filtro-estado px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="en_proceso">En proceso</button>
+                    <button class="filtro-estado px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="requisitos_listos">Requisitos listos</button>
+                    <button class="filtro-estado px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="completada">Completadas</button>
+                </div>
+
+                <!-- ml-auto en vez de justify-between en el padre: así el toggle se queda
+                     anclado a la derecha aunque fila-filtro-estado se oculte en Tablero,
+                     en vez de saltar de lugar al perder su hermano de la izquierda. -->
+                <div class="flex gap-1 bg-surface-container-low border border-outline-variant rounded-DEFAULT p-1 ml-auto">
+                    <button id="btn-vista-lista" class="vista-toggle px-3 py-1.5 rounded-DEFAULT text-xs font-semibold flex items-center gap-1" data-vista="lista">
+                        <span class="material-symbols-outlined text-base">list</span> Lista
+                    </button>
+                    <button id="btn-vista-tablero" class="vista-toggle px-3 py-1.5 rounded-DEFAULT text-xs font-semibold flex items-center gap-1" data-vista="tablero">
+                        <span class="material-symbols-outlined text-base">view_kanban</span> Tablero
+                    </button>
+                </div>
+            </div>
+
+            <div id="filtros-tareas" class="flex flex-wrap items-center gap-3">
+                <input id="filtro-texto" type="search" autocomplete="off" placeholder="Buscar tarea, cliente o cédula/RUC..." class="w-72 px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                <button id="btn-toggle-filtros" type="button" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low flex items-center gap-1">
+                    <span class="material-symbols-outlined text-base">tune</span> Filtros
+                    <span id="badge-filtros-activos" class="hidden ml-0.5 inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary text-white text-[10px] font-semibold">0</span>
+                    <span class="material-symbols-outlined icono-colapsar-btn text-base">expand_more</span>
+                </button>
+            </div>
+
+            <div id="panel-filtros" class="hidden flex flex-wrap items-end gap-3 -mt-1">
+                <div id="wrap-filtro-trabajador" class="hidden">
+                    <label class="block text-xs text-on-surface-variant mb-1">Trabajadora</label>
+                    <select id="filtro-trabajador" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-on-surface-variant mb-1">Clasificación</label>
+                    <select id="filtro-clasificacion" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                        <option value="">Todas</option>
+                        <option value="tributario">Tributario</option>
+                        <option value="bancario">Bancario</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-on-surface-variant mb-1">Vence desde</label>
+                    <input id="filtro-vence-desde" type="date" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <div>
+                    <label class="block text-xs text-on-surface-variant mb-1">Vence hasta</label>
+                    <input id="filtro-vence-hasta" type="date" class="px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <button id="btn-limpiar-filtros" type="button" class="px-3 py-2 rounded-DEFAULT text-sm font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low">
+                    Limpiar filtros
+                </button>
+            </div>
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+
+            <!-- Vista Lista -->
+            <div id="vista-lista">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tarea</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cliente</th>
+                                <th id="col-asignado" class="hidden p-3 text-xs font-semibold text-on-surface-variant uppercase">Equipo / asignación</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Vence</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-tareas" class="divide-y divide-outline-variant">
+                            <tr><td colspan="6" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Vista Tablero (Kanban) -->
+            <div id="vista-tablero" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+                <div class="columna-tablero bg-surface-container-low rounded-xl p-3 space-y-3" data-estado="pendiente">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-semibold text-sm">Pendiente</h3>
+                        <span class="contador-columna text-xs text-on-surface-variant bg-surface-container-lowest rounded-full px-2 py-0.5">0</span>
+                    </div>
+                    <div class="tarjetas-columna space-y-2 min-h-[80px]"></div>
+                </div>
+                <div class="columna-tablero bg-surface-container-low rounded-xl p-3 space-y-3" data-estado="en_proceso">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-semibold text-sm">En proceso</h3>
+                        <span class="contador-columna text-xs text-on-surface-variant bg-surface-container-lowest rounded-full px-2 py-0.5">0</span>
+                    </div>
+                    <div class="tarjetas-columna space-y-2 min-h-[80px]"></div>
+                </div>
+                <div class="columna-tablero bg-surface-container-low rounded-xl p-3 space-y-3" data-estado="requisitos_listos">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-semibold text-sm">Requisitos listos</h3>
+                        <span class="contador-columna text-xs text-on-surface-variant bg-surface-container-lowest rounded-full px-2 py-0.5">0</span>
+                    </div>
+                    <div class="tarjetas-columna space-y-2 min-h-[80px]"></div>
+                </div>
+                <div class="columna-tablero bg-surface-container-low rounded-xl p-3 space-y-3" data-estado="completada">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="font-semibold text-sm">Completada</h3>
+                        <span class="contador-columna text-xs text-on-surface-variant bg-surface-container-lowest rounded-full px-2 py-0.5">0</span>
+                    </div>
+                    <div class="tarjetas-columna space-y-2 min-h-[80px]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: nueva tarea -->
+<div id="modal-nueva-tarea" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-lg space-y-3 max-h-[90vh] overflow-y-auto">
+        <h3 class="font-semibold text-lg mb-1">Nueva tarea</h3>
+
+        <div id="modal-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="relative">
+            <label class="block text-xs font-medium text-on-surface-variant mb-1">Tarea frecuente (opcional — autocompleta título, descripción, tipo y monto)</label>
+            <input id="nt-frecuente-buscar" type="text" autocomplete="off" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Buscar una tarea frecuente..."/>
+            <div id="nt-frecuente-resultados" class="hidden absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-DEFAULT shadow-lg"></div>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-on-surface-variant mb-1">Título</label>
+            <input id="nt-titulo" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Ej: Declaración IVA Octubre"/>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-on-surface-variant mb-1">Descripción (opcional)</label>
+            <textarea id="nt-descripcion" rows="2" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></textarea>
+        </div>
+        <div class="relative">
+            <label id="nt-label-cliente" class="block text-xs font-medium text-on-surface-variant mb-1">Cliente</label>
+            <input id="nt-cliente-buscar" type="text" autocomplete="off" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Escribe el nombre o RUC/cédula..."/>
+            <input id="nt-cliente-id" type="hidden"/>
+            <div id="nt-cliente-resultados" class="hidden absolute z-10 mt-1 w-full max-h-48 overflow-y-auto bg-surface-container-lowest border border-outline-variant rounded-DEFAULT shadow-lg"></div>
+        </div>
+        <div id="nt-wrap-usuario">
+            <label class="block text-xs font-medium text-on-surface-variant mb-1">Asignar a</label>
+            <select id="nt-usuario" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                <option value="">Selecciona un trabajador...</option>
+            </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-variant mb-1">Tipo</label>
+                <select id="nt-tipo" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="otro">Tarea general</option>
+                    <option value="declaracion">Declaración (requisitos → declara el Gerente)</option>
+                    <option value="retiro">Retiro de un banco</option>
+                    <option value="deposito">Depósito en un banco</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-variant mb-1">Clasificación</label>
+                <select id="nt-clasificacion" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="otro">Otro</option>
+                    <option value="tributario">Tributario</option>
+                    <option value="bancario">Bancario</option>
+                </select>
+            </div>
+        </div>
+        <div id="nt-wrap-banco" class="hidden grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-variant mb-1">Banco</label>
+                <select id="nt-banco" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Elige el banco...</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-on-surface-variant mb-1">Monto de la operación</label>
+                <input id="nt-monto-operacion" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="0.00"/>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-on-surface-variant mb-1">Fecha de vencimiento</label>
+                <input id="nt-vencimiento" type="date" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+            </div>
+            <div id="nt-wrap-monto">
+                <label id="nt-label-monto" class="block text-xs font-medium text-on-surface-variant mb-1">Monto (opcional)</label>
+                <input id="nt-monto" type="number" step="0.01" min="0" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="0.00"/>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="nt-cancelar" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="nt-guardar" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Crear tarea</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/tareas_ui.js"></script>
+<script src="../js/tareas.js"></script>
+</body>
+</html>
