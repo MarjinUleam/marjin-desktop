@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const yaml = require('js-yaml');
 
-const REPO_RELEASES = { provider: 'github', owner: 'NAVAS2002', repo: 'marjin-releases' };
+const REPO_RELEASES = { provider: 'github', owner: 'MarjinUleam', repo: 'marjin-releases' };
 const VERSION_ESTABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 function exigir(condicion, mensaje) {
@@ -13,7 +13,7 @@ function exigir(condicion, mensaje) {
 
 function verificarFeed(feed) {
   exigir(feed && Object.entries(REPO_RELEASES).every(([k, v]) => feed[k] === v),
-    'El proveedor debe ser el repositorio público NAVAS2002/marjin-releases.');
+    'El proveedor debe ser el repositorio público MarjinUleam/marjin-releases.');
   exigir(!feed.private && !feed.token && !feed.requestHeaders,
     'La configuración distribuida no puede incluir credenciales ni un proveedor privado.');
 }

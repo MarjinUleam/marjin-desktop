@@ -1,15 +1,12 @@
 name: Publicar aplicación de escritorio
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Versión estable exacta de package.json (ejemplo 1.0.17)
-        required: true
-        type: string
   push:
-    tags:
-      - 'frontend-v*'
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,23 +34,16 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Validar versión y procedencia
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          SOURCE_REF: ${{ github.ref }}
-          EVENT_NAME: ${{ github.event_name }}
+      - name: Calcular versión de esta publicación
         run: |
-          $version = if ($env:EVENT_NAME -eq 'push') {
-            if ($env:SOURCE_REF -notmatch '^refs/tags/frontend-v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$') {
-              throw 'La etiqueta debe ser frontend-vX.Y.Z.'
-            }
-            $Matches[1]
-          } else { $env:INPUT_VERSION }
-          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
-            throw 'Se requiere una versión estable X.Y.Z.'
-          }
           git merge-base --is-ancestor HEAD origin/main
           if ($LASTEXITCODE -ne 0) { throw 'Solo se publican cambios incorporados a main.' }
+          # X.Y base de package.json; el último número es el contador de ejecuciones del workflow.
+          $base = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($base -notmatch '^(\d+)\.(\d+)\.\d+$') { throw 'package.json debe tener una versión X.Y.Z estable.' }
+          $version = "$($Matches[1]).$($Matches[2]).$($env:GITHUB_RUN_NUMBER)"
+          npm version $version --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo fijar la versión.' }
           "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Instalar dependencias bloqueadas
@@ -108,7 +98,7 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
             throw 'Configura el secreto MARJIN_RELEASES_TOKEN con acceso de escritura a marjin-releases.'
           }
-          $repo = 'NAVAS2002/marjin-releases'
+          $repo = 'MarjinUleam/marjin-releases'
           $version = $env:RELEASE_VERSION
           $tag = "v$version"
           $repoJson = & gh api "repos/$repo"

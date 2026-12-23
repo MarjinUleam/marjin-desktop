@@ -21,7 +21,13 @@ En el primer arranque, la pantalla **Configurar servidor** pide la URL de la API
 npm run build -- --win --x64
 ```
 
-El instalador queda en `dist/` y no se publica en ningún sitio. El flujo `.github/workflows/frontend-release.yml` publica versiones en `NAVAS2002/marjin-releases` y requiere el secreto `MARJIN_RELEASES_TOKEN`.
+El instalador queda en `dist/` y no se publica en ningún sitio.
+
+## Publicación y actualización automática
+
+Cada push a `main` ejecuta `.github/workflows/frontend-release.yml`: calcula la versión (`X.Y` de `package.json` y, como último número, el contador de ejecuciones), pasa las pruebas, compila el instalador de Windows y lo publica en [MarjinUleam/marjin-releases](https://github.com/MarjinUleam/marjin-releases). Las aplicaciones instaladas consultan ese repositorio al abrirse y cada 4 horas, descargan la versión nueva y la instalan al cerrar (o al pulsar reiniciar). Los cambios solo de `.md` y `LICENSE` no publican.
+
+Requisitos: el repositorio `marjin-releases` debe ser **público** y el secreto de Actions `MARJIN_RELEASES_TOKEN` debe tener permiso de escritura de contenido sobre él. Para pasar a otra serie de versiones (por ejemplo 1.2.N), cambia `X.Y` en `package.json` y `package-lock.json`.
 
 Mantén la misma versión entre el escritorio y el servidor: una versión nueva puede requerir migraciones del backend.
 
