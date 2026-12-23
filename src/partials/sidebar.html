@@ -1,0 +1,98 @@
+<!--
+  PARCIAL DEL SIDEBAR — Marjin
+  Los estilos de este componente viven en src/css/sidebar.css,
+  incluido desde el <head> de cada página que usa el sidebar.
+
+  Este archivo NO es una página completa, es un fragmento que sidebar.js
+  inyecta dentro de <div id="sidebar-placeholder"></div> en cada pantalla.
+
+  Cómo agregar un enlace nuevo en el futuro (sin tocar ninguna otra pantalla):
+    1. Copia un <a class="nav-link" ...> de abajo
+    2. Cambia data-nav a la página destino (el archivo .html en src/pages/)
+    3. Cambia data-roles a quién puede verlo (lista separada por comas, con
+       cualquier combinación de los 3 roles existentes):
+         - "gerente,administrador,trabajador"  -> visible para los 3
+         - "gerente,trabajador"                -> negocio: Gerente y Trabajador, no Administrador
+         - "administrador"                     -> exclusivo del Administrador
+         - "gerente"                           -> exclusivo del Gerente
+    4. Pon el texto visible dentro de <span class="sidebar-label">...</span>
+       (esa clase es la que se oculta cuando el sidebar está colapsado)
+    sidebar.js se encarga de mostrar/ocultar y marcar cuál está activo.
+-->
+<aside class="fixed left-0 top-0 h-full bg-surface border-r border-outline-variant flex flex-col hidden md:flex text-sm overflow-hidden">
+    <div id="sidebar-header" class="px-4 py-6 border-b border-outline-variant flex items-center justify-between gap-2">
+        <div id="brand-row" class="flex items-center gap-3 min-w-0">
+            <div id="avatar-usuario" class="w-10 h-10 shrink-0 rounded-[9999px] overflow-hidden bg-primary flex items-center justify-center font-bold text-on-primary text-sm">--</div>
+            <div class="sidebar-brand-text min-w-0">
+                <h1 class="font-bold text-primary truncate">Marjin</h1>
+                <p id="nombre-usuario" class="text-on-surface-variant text-xs truncate">Cargando...</p>
+                <p id="rol-usuario" class="text-primary text-[11px] font-medium truncate"></p>
+            </div>
+        </div>
+        <button id="sidebar-toggle" class="shrink-0 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-full p-1" title="Colapsar/expandir menú">
+            <span class="material-symbols-outlined text-xl">chevron_left</span>
+        </button>
+    </div>
+
+    <nav class="sidebar-nav flex-1 min-h-0 overflow-y-auto py-3 px-2 flex flex-col gap-0.5">
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="dashboard_gerente.html" data-roles="gerente" title="Panel">
+            <span class="material-symbols-outlined text-lg shrink-0">dashboard</span><span class="sidebar-label">Panel</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="tareas.html" data-roles="gerente,trabajador" title="Tareas">
+            <span class="material-symbols-outlined text-lg shrink-0">assignment</span><span class="sidebar-label">Tareas</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="avances.html" data-roles="gerente,trabajador" title="Avances">
+            <span class="material-symbols-outlined text-lg shrink-0">fact_check</span><span class="sidebar-label">Avances</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="tareas_frecuentes.html" data-roles="gerente" title="Tareas frecuentes">
+            <span class="material-symbols-outlined text-lg shrink-0">bookmarks</span><span class="sidebar-label">Tareas frecuentes</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="clientes.html" data-roles="gerente,trabajador" title="Clientes">
+            <span class="material-symbols-outlined text-lg shrink-0">group</span><span class="sidebar-label">Clientes</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="pagos.html" data-roles="gerente,trabajador" title="Servicios extra">
+            <span class="material-symbols-outlined text-lg shrink-0">payments</span><span class="sidebar-label">Servicios extra</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="dinero.html" data-roles="gerente,trabajador" title="Dinero">
+            <span class="material-symbols-outlined text-lg shrink-0">account_balance_wallet</span><span class="sidebar-label">Dinero</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="calendario.html" data-roles="gerente,trabajador" title="Calendario SRI">
+            <span class="material-symbols-outlined text-lg shrink-0">event_note</span><span class="sidebar-label">Calendario SRI</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="usuarios.html" data-roles="administrador" title="Usuarios">
+            <span class="material-symbols-outlined text-lg shrink-0">person</span><span class="sidebar-label">Usuarios</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="archivos.html" data-roles="gerente,trabajador" title="Archivos">
+            <span class="material-symbols-outlined text-lg shrink-0">folder_open</span><span class="sidebar-label">Archivos</span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="notificaciones.html" data-roles="gerente,administrador,trabajador" title="Notificaciones">
+            <span class="material-symbols-outlined text-lg shrink-0">notifications</span><span class="sidebar-label">Notificaciones</span>
+            <span id="badge-notif-sidebar" class="sidebar-badge ml-auto hidden bg-error text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center"></span>
+        </a>
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="auditoria.html" data-roles="administrador" title="Auditoría">
+            <span class="material-symbols-outlined text-lg shrink-0">history</span><span class="sidebar-label">Auditoría</span>
+        </a>
+    </nav>
+
+    <div class="border-t border-outline-variant px-2 py-3 flex flex-col gap-1">
+        <a class="nav-link relative flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant hover:bg-surface-container-low cursor-pointer"
+           data-nav="configuracion.html" data-roles="gerente,administrador,trabajador" title="Configuración">
+            <span class="material-symbols-outlined text-lg shrink-0">settings</span><span class="sidebar-label">Configuración</span>
+        </a>
+        <a id="btn-logout" class="flex items-center gap-3 text-on-surface-variant px-4 py-2 rounded-xl hover:bg-surface-container-low cursor-pointer" title="Cerrar sesión">
+            <span class="material-symbols-outlined text-lg shrink-0">logout</span><span class="sidebar-label">Cerrar sesión</span>
+        </a>
+    </div>
+</aside>

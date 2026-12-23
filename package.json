@@ -1,0 +1,77 @@
+{
+  "name": "marjin-desktop",
+  "version": "1.0.35",
+  "description": "App de escritorio Marjin — gestión de tareas y obligaciones tributarias para gestorías",
+  "main": "main.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/run-ui.cjs",
+    "test:gestion-ui": "node tests/run-ui.cjs gestion_cliente.electron.cjs",
+    "test:resumen-ui": "node tests/run-ui.cjs resumen_gerente.electron.cjs",
+    "test:actualizaciones-ui": "node tests/run-ui.cjs actualizaciones-ui.electron.cjs",
+    "test:conexion-ui": "node tests/run-ui.cjs conexion-ui.electron.cjs",
+    "test:movimiento-sesion-ui": "node tests/run-ui.cjs movimiento-sesion.electron.cjs",
+    "test:medio-ui": "node tests/run-ui.cjs medio_declaracion.electron.cjs",
+    "test:calendario-ui": "node tests/run-ui.cjs calendario.electron.cjs",
+    "test:equipo-ui": "node tests/run-ui.cjs declaraciones_equipo.electron.cjs",
+    "test:clientes-equipo-ui": "node tests/run-ui.cjs clientes_equipo.electron.cjs",
+    "test:mapa-clientes-ui": "node tests/run-ui.cjs mapa_clientes.electron.cjs",
+    "build:css": "tailwindcss -c tailwind.config.cjs -i ./src/css/tailwind-input.css -o ./src/css/tailwind-build.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.cjs -i ./src/css/tailwind-input.css -o ./src/css/tailwind-build.css --watch",
+    "start": "npm run build:css && electron .",
+    "build": "npm run build:css && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --publish never",
+    "build:publicar": "npm run build:css && cross-env CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --publish always",
+    "icon": "node generate-icon.js"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@tailwindcss/container-queries": "^0.1.1",
+    "@tailwindcss/forms": "^0.5.11",
+    "cross-env": "^7.0.3",
+    "electron": "^43.2.0",
+    "electron-builder": "^24.13.3",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.4",
+    "tailwindcss": "^3.4.19"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.9"
+  },
+  "build": {
+    "appId": "com.marjin.app",
+    "productName": "Marjin",
+    "files": [
+      "main.js",
+      "preload.js",
+      "actualizaciones.cjs",
+      "src/**/*",
+      "!src/**/.env*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "NAVAS2002",
+      "repo": "marjin-releases",
+      "releaseType": "release"
+    }
+  }
+}

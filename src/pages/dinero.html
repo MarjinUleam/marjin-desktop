@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Dinero - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant gap-4">
+        <h2 class="font-semibold text-lg shrink-0">Dinero</h2>
+        <div class="flex items-center gap-2">
+            <button id="btn-cuentas" type="button" class="hidden border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold items-center gap-1 hover:bg-surface-container-low whitespace-nowrap">
+                <span class="material-symbols-outlined text-lg">account_balance</span> Cuentas
+            </button>
+            <button id="btn-nuevo-movimiento" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1 hover:opacity-90 whitespace-nowrap">
+                <span class="material-symbols-outlined text-lg">add</span> Movimiento
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-6xl mx-auto space-y-4">
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="mensaje-ok" class="hidden bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3"></div>
+
+            <!-- Saldos por cuenta: solo los ve el Gerente -->
+            <div id="seccion-saldos" class="hidden">
+                <div id="tarjetas-cuentas" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="flex flex-wrap items-end gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-cuenta">Cuenta</label>
+                    <select id="filtro-cuenta" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest">
+                        <option value="">Todas</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-tipo">Tipo</label>
+                    <select id="filtro-tipo" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest">
+                        <option value="">Ingresos y egresos</option>
+                        <option value="ingreso">Solo ingresos</option>
+                        <option value="egreso">Solo egresos</option>
+                    </select>
+                </div>
+                <div id="wrap-filtro-responsable" class="hidden">
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-responsable">Manejado por</label>
+                    <select id="filtro-responsable" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-desde">Desde</label>
+                    <input type="date" id="filtro-desde" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest"/>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-hasta">Hasta</label>
+                    <input type="date" id="filtro-hasta" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest"/>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-on-surface-variant pb-2 cursor-pointer">
+                    <input type="checkbox" id="filtro-anulados" checked class="rounded"/> Mostrar anulados
+                </label>
+                <button id="btn-limpiar-filtros" type="button" class="text-xs font-semibold text-on-surface-variant hover:underline pb-2">Limpiar</button>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Fecha</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cuenta</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Concepto</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Detalle</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Manejó</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Ingreso</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Egreso</th>
+                                <th class="p-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-movimientos" class="divide-y divide-outline-variant">
+                            <tr><td colspan="8" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t border-outline-variant bg-surface font-semibold">
+                                <td class="p-3 text-xs uppercase text-on-surface-variant" colspan="5">Total de lo mostrado (sin anulados)</td>
+                                <td id="total-ingresos" class="p-3 text-right text-secondary">--</td>
+                                <td id="total-egresos" class="p-3 text-right text-error">--</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <p id="contador-movimientos" class="text-xs text-on-surface-variant"></p>
+        </div>
+    </div>
+</main>
+
+<!-- Administrar cuentas (Gerente) -->
+<div id="modal-cuentas" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h3 class="font-semibold text-lg">Cuentas</h3>
+            </div>
+            <button id="cu-cerrar" type="button" class="text-on-surface-variant hover:text-on-surface" title="Cerrar"><span class="material-symbols-outlined">close</span></button>
+        </div>
+
+        <div id="cu-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="flex justify-end">
+            <button id="cu-depositar-banco" type="button" class="border border-outline-variant text-primary px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-surface-container-low">Caja a banco</button>
+        </div>
+
+        <div class="overflow-x-auto border border-outline-variant rounded-DEFAULT">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-outline-variant bg-surface">
+                        <th class="p-2 text-xs font-semibold text-on-surface-variant uppercase">Nombre</th>
+                        <th class="p-2 text-xs font-semibold text-on-surface-variant uppercase">Tipo</th>
+                        <th class="p-2 text-xs font-semibold text-on-surface-variant uppercase">Número</th>
+                        <th class="p-2 text-xs font-semibold text-on-surface-variant uppercase text-right">Saldo inicial</th>
+                        <th class="p-2"></th>
+                    </tr>
+                </thead>
+                <tbody id="cu-tabla" class="divide-y divide-outline-variant"></tbody>
+            </table>
+        </div>
+
+        <div class="border-t border-outline-variant pt-4 space-y-3">
+            <h4 id="cu-titulo-form" class="text-sm font-semibold">Agregar una cuenta</h4>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2 md:col-span-1">
+                    <label class="block text-xs font-medium text-on-surface-variant mb-1" for="cu-nombre">Nombre</label>
+                    <input id="cu-nombre" type="text" maxlength="100" placeholder="Ej: Banco Pichincha" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <div class="col-span-2 md:col-span-1">
+                    <label class="block text-xs font-medium text-on-surface-variant mb-1" for="cu-tipo">Tipo</label>
+                    <select id="cu-tipo" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                        <option value="banco">Banco</option>
+                        <option value="caja">Caja (dinero físico)</option>
+                    </select>
+                </div>
+                <div class="col-span-2 md:col-span-1">
+                    <label class="block text-xs font-medium text-on-surface-variant mb-1" for="cu-numero">Número de cuenta (opcional)</label>
+                    <input id="cu-numero" type="text" maxlength="50" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <div class="col-span-2 md:col-span-1">
+                    <label class="block text-xs font-medium text-on-surface-variant mb-1" for="cu-saldo">Saldo inicial</label>
+                    <input id="cu-saldo" type="number" step="0.01" placeholder="0.00" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="cu-cancelar-edicion" type="button" class="hidden px-4 py-2 rounded-DEFAULT text-sm font-medium border border-outline-variant text-on-surface hover:bg-surface-container-low">Cancelar edición</button>
+                <button id="cu-guardar" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:opacity-90">Agregar cuenta</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anular un movimiento (Gerente) -->
+<div id="modal-anular" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md space-y-3">
+        <h3 class="font-semibold text-lg">Anular movimiento</h3>
+        <p id="an-resumen" class="text-sm text-on-surface-variant"></p>
+        <p class="text-xs text-on-surface-variant">Se ajustará el saldo y se conservará el registro anulado.</p>
+        <div id="an-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+        <div>
+            <label class="block text-xs font-medium text-on-surface-variant mb-1" for="an-motivo">Motivo (obligatorio)</label>
+            <textarea id="an-motivo" rows="3" maxlength="500" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="an-cancelar" type="button" class="px-4 py-2 rounded-DEFAULT text-sm font-medium border border-outline-variant text-on-surface hover:bg-surface-container-low">Cancelar</button>
+            <button id="an-confirmar" type="button" class="bg-error text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:opacity-90">Anular</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/dinero_ui.js"></script>
+<script src="../js/dinero.js"></script>
+</body>
+</html>

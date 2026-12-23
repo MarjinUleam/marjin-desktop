@@ -1,0 +1,144 @@
+/* Estilos del sidebar colapsable. Se incluye desde el <head> de cada
+   página que usa el sidebar. La lógica de colapsar/expandir vive en
+   src/js/sidebar.js.
+
+   IMPORTANTE sobre el anti-parpadeo:
+   Todo el estado "colapsado" cuelga de UNA sola clase en <html>. Esa clase
+   se aplica de forma SÍNCRONA (ver el <script> en el <head> de cada página,
+   que lee la preferencia guardada con storeGetSync) ANTES del primer
+   render. Así, cuando sidebar.js inyecta el HTML del sidebar de forma
+   asíncrona más tarde, el layout ya está correcto desde el primer frame —
+   no hay "salto" visual de expandido a colapsado. */
+
+:root {
+  --sidebar-w: 260px;
+}
+
+html.colapsado {
+  --sidebar-w: 72px;
+}
+
+#sidebar-placeholder aside {
+  width: var(--sidebar-w);
+  transition: width 0.15s ease;
+}
+
+@media (min-width: 768px) {
+  main {
+    margin-left: var(--sidebar-w);
+    transition: margin-left 0.15s ease;
+  }
+}
+
+html.colapsado .sidebar-label,
+html.colapsado .sidebar-brand-text {
+  display: none;
+}
+
+html.colapsado .nav-link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Cabecera del sidebar colapsado: en modo expandido, el avatar y el botón
+   de colapsar/expandir van uno al lado del otro (fila). A 72px de ancho ya
+   no caben lado a lado — el botón quedaba apretado contra el avatar o se
+   salía del borde. En vez de eso, se apilan verticalmente: el avatar arriba,
+   centrado, y el botón debajo, también centrado. */
+html.colapsado #sidebar-header {
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  gap: 0.5rem;
+}
+
+html.colapsado #brand-row {
+  justify-content: center;
+}
+
+/* Clase compartida por CUALQUIER badge de conteo del sidebar (notificaciones,
+   mensajes, y los que se agreguen después) — antes esta regla apuntaba solo
+   a #badge-notif-sidebar por id, así que el badge de Mensajería (agregado
+   después) se quedó sin este reposicionamiento y se veía descolocado en
+   modo colapsado. */
+html.colapsado .sidebar-badge {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  margin-left: 0;
+}
+
+/* Anti-parpadeo de permisos: oculta de inmediato (antes del primer render)
+   los enlaces que el rol actual no debería ver. La clase 'rol-<rol>'
+   (rol-gerente / rol-administrador / rol-trabajador) se aplica de forma
+   SÍNCRONA en el <script> del <head> de cada página (mismo mecanismo que
+   'colapsado' arriba), leyendo el rol ya guardado en el store. sidebar.js
+   ahora también construye el menú de forma síncrona (ver su comentario), así
+   que esto ya no es estrictamente necesario para evitar el parpadeo — se
+   deja como barrera adicional de bajo costo, por si alguna vez se vuelve a
+   introducir una ruta asíncrona antes de pintar el sidebar. */
+html.rol-gerente [data-roles]:not([data-roles*="gerente"]),
+html.rol-administrador [data-roles]:not([data-roles*="administrador"]),
+html.rol-trabajador [data-roles]:not([data-roles*="trabajador"]) {
+  display: none !important;
+}
+
+#sidebar-toggle .material-symbols-outlined {
+  transition: transform 0.15s ease;
+}
+
+html.colapsado #sidebar-toggle .material-symbols-outlined {
+  transform: rotate(180deg);
+}
+
+/* Scrollbar del menú (aparece cuando hay más secciones de las que caben en
+   la altura de la ventana, ver el overflow-y-auto en el <nav>): delgada y,
+   mientras no se usa, invisible — el hilo solo aparece al pasar el mouse
+   por encima del menú o mientras se está desplazando, como en apps tipo
+   VS Code. La transición al ocultarse es más lenta que al aparecer, para
+   que no "parpadee" si el mouse pasa de largo. */
+.sidebar-nav {
+  scrollbar-width: thin; /* Firefox: no soporta auto-ocultar, se deja siempre fina y discreta */
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.4s ease 0.3s; /* espera un poco antes de esconderse */
+}
+
+.sidebar-nav:hover::-webkit-scrollbar-thumb,
+.sidebar-nav:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--color-outline-variant);
+  transition: background-color 0.1s ease; /* aparece de inmediato */
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-outline);
+}
+
+/* En modo colapsado (72px) no hay espacio de sobra para una barra al lado
+   de los íconos centrados — se sigue pudiendo hacer scroll con la rueda del
+   mouse, solo no queda un hilo visible ocupando esos pocos píxeles. */
+html.colapsado .sidebar-nav::-webkit-scrollbar {
+  width: 0;
+}
+
+#sidebar-otros > summary { list-style: none; }
+#sidebar-otros > summary::-webkit-details-marker { display: none; }
+html.colapsado #sidebar-otros > summary {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}

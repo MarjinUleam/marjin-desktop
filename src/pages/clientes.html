@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Clientes - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <h2 class="font-semibold text-lg">Clientes</h2>
+        <div class="flex items-center gap-2">
+            <button id="btn-compartir-clientes" type="button" class="hidden border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:bg-surface-container-low">Compartir todos</button>
+            <button id="btn-exportar-clientes" type="button" class="border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1 hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-lg">download</span> Exportar
+            </button>
+            <button id="btn-nuevo-cliente" type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1">
+                <span class="material-symbols-outlined text-lg">add</span> Nuevo cliente
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-6xl mx-auto space-y-4">
+
+            <!-- Alertas globales de la página (los modales tienen las suyas propias) -->
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="mensaje-ok" class="hidden fixed bottom-8 right-6 z-50 shadow-lg bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3 transition-opacity"></div>
+
+            <div class="relative w-full md:w-80">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span>
+                <input id="input-buscar" class="w-full pl-9 pr-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Buscar cliente o RUC..." type="text"/>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-outline-variant bg-surface">
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cliente</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">RUC/Cédula</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Responsable</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-clientes" class="divide-y divide-outline-variant">
+                        <tr><td colspan="4" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Modal: Nuevo cliente -->
+<div id="modal-nuevo-cliente" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-3">
+        <h3 class="font-semibold text-lg mb-2">Nuevo cliente</h3>
+        
+        <input id="nc-nombre" type="text" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Nombre de empresa o cliente"/>
+
+        <div>
+            <label class="block text-xs text-on-surface-variant mb-1 ml-1">Documento</label>
+            <div class="flex gap-1 bg-surface-container-low border border-outline-variant rounded-DEFAULT p-1">
+                <button id="nc-tipo-cedula" type="button" class="flex-1 px-3 py-1.5 rounded-DEFAULT text-xs font-semibold text-on-surface-variant">Cédula</button>
+                <button id="nc-tipo-ruc" type="button" class="flex-1 px-3 py-1.5 rounded-DEFAULT text-xs font-semibold text-on-surface-variant">RUC</button>
+            </div>
+        </div>
+        <input id="nc-ruc" type="text" maxlength="13" inputmode="numeric" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="RUC (13 dígitos)"/>
+
+        <div id="nc-responsabilidad-wrap" class="hidden">
+            <label for="nc-responsabilidad" class="block text-xs text-on-surface-variant mb-1 ml-1">Responsable</label>
+            <select id="nc-responsabilidad" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                <option value="individual">Yo</option>
+                <option value="equipo">Todo el equipo</option>
+            </select>
+        </div>
+
+        <div id="nc-tipo-contribuyente-wrap" class="hidden space-y-3">
+            <div>
+                <label class="block text-xs text-on-surface-variant mb-1 ml-1">Tipo de contribuyente</label>
+                <select id="nc-tipo-contribuyente" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Sin definir todavía</option>
+                    <option value="sociedad">Sociedad</option>
+                    <option value="persona_natural">Persona natural</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-on-surface-variant mb-1 ml-1">Régimen tributario</label>
+                <select id="nc-regimen-tributario" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="por_confirmar">Por confirmar</option><option value="general">General (IVA mensual)</option>
+                    <option value="rimpe_emprendedor">RIMPE Emprendedor (IVA semestral)</option>
+                    <option value="rimpe_negocio_popular">RIMPE Negocio Popular (no declara IVA)</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs text-on-surface-variant mb-1 ml-1">Medio de declaración</label>
+            <input id="nc-medio-declaracion" type="text" maxlength="150" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Opcional"/>
+        </div>
+
+        <input id="nc-telefono" type="text" maxlength="15" inputmode="numeric" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Teléfono"/>
+        <input id="nc-email" type="email" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Correo electrónico"/>
+        <div>
+            <label for="nc-observacion" class="block text-xs font-medium text-on-surface-variant mb-1">Observación (opcional)</label>
+            <textarea id="nc-observacion" rows="3" maxlength="5000" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Antecedentes, períodos atendidos o indicaciones del cliente…"></textarea>
+        </div>
+
+        <!-- ALERTA DENTRO DEL MODAL (Igual a Usuarios) -->
+        <div id="nc-mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+        
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="nc-cancelar" type="button" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="nc-guardar" type="button" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Editar cliente -->
+<div id="modal-editar-cliente" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md space-y-3">
+        <h3 class="font-semibold text-lg mb-2">Editar cliente</h3>
+
+        <input id="ec-nombre" type="text" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Nombre de empresa o cliente"/>
+
+        <div>
+            <label class="block text-xs text-on-surface-variant mb-1 ml-1">Documento</label>
+            <div class="flex gap-1 bg-surface-container-low border border-outline-variant rounded-DEFAULT p-1">
+                <button id="ec-tipo-cedula" type="button" class="flex-1 px-3 py-1.5 rounded-DEFAULT text-xs font-semibold text-on-surface-variant">Cédula</button>
+                <button id="ec-tipo-ruc" type="button" class="flex-1 px-3 py-1.5 rounded-DEFAULT text-xs font-semibold text-on-surface-variant">RUC</button>
+            </div>
+        </div>
+        <input id="ec-ruc" type="text" maxlength="13" inputmode="numeric" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="RUC (13 dígitos)"/>
+
+        <div id="ec-tipo-contribuyente-wrap" class="hidden space-y-3">
+            <div>
+                <label class="block text-xs text-on-surface-variant mb-1 ml-1">Tipo de contribuyente</label>
+                <select id="ec-tipo-contribuyente" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="">Sin definir todavía</option>
+                    <option value="sociedad">Sociedad</option>
+                    <option value="persona_natural">Persona natural</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs text-on-surface-variant mb-1 ml-1">Régimen tributario</label>
+                <select id="ec-regimen-tributario" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                    <option value="por_confirmar">Por confirmar</option><option value="general">General (IVA mensual)</option>
+                    <option value="rimpe_emprendedor">RIMPE Emprendedor (IVA semestral)</option>
+                    <option value="rimpe_negocio_popular">RIMPE Negocio Popular (no declara IVA)</option>
+                </select>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs text-on-surface-variant mb-1 ml-1">Medio de declaración</label>
+            <input id="ec-medio-declaracion" type="text" maxlength="150" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Opcional"/>
+        </div>
+
+        <input id="ec-telefono" type="text" maxlength="15" inputmode="numeric" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Teléfono"/>
+        <input id="ec-email" type="email" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Correo electrónico"/>
+
+        <div id="ec-mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="ec-cancelar" type="button" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="ec-guardar" type="button" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Guardar cambios</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Reasignar -->
+<div id="modal-reasignar" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-surface-container-lowest rounded-xl p-6 w-full max-w-md space-y-3">
+        <h3 class="font-semibold text-lg mb-2">Reasignar cliente</h3>
+
+        <select id="ra-usuario-id" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></select>
+        
+        <!-- ALERTA DENTRO DEL MODAL (Igual a Usuarios) -->
+        <div id="ra-mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-3 py-2"></div>
+
+        <div class="flex justify-end gap-2 pt-2">
+            <button id="ra-cancelar" type="button" class="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container-low rounded-DEFAULT">Cancelar</button>
+            <button id="ra-guardar" type="button" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-DEFAULT">Reasignar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/clientes.js"></script>
+</body>
+</html>

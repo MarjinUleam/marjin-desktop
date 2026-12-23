@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Ficha del cliente - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center gap-3 h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant">
+        <button id="btn-volver" type="button" title="Volver a Clientes" class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors">
+            <span class="material-symbols-outlined text-xl">arrow_back</span>
+        </button>
+        <h2 id="titulo-header" class="font-semibold text-lg truncate">Ficha del cliente</h2>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-6">
+        <div id="mensaje-error" class="hidden max-w-5xl mx-auto bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3 mb-4"></div>
+
+        <div id="contenido" class="hidden max-w-5xl mx-auto space-y-6">
+
+            <nav id="cl-navegacion" aria-label="Secciones de la ficha" class="grid grid-cols-1 md:grid-cols-3 gap-3"></nav>
+
+            <!-- Identidad -->
+            <div id="cl-identidad" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+                <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                    <div class="min-w-0">
+                        <h1 id="cl-nombre" class="text-2xl font-bold text-on-surface">--</h1>
+                        <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                            <span id="cl-tipo-doc" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container">--</span>
+                            <span id="cl-documento" class="font-semibold tracking-wide">--</span>
+                            <button id="btn-copiar-documento" type="button" title="Copiar el número" class="text-on-surface-variant hover:text-primary">
+                                <span class="material-symbols-outlined text-base">content_copy</span>
+                            </button>
+                            <span id="cl-copiado" class="hidden text-xs text-secondary">Copiado</span>
+                        </div>
+                    </div>
+                    <div id="cl-acciones" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div id="cl-datos-generales" class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-outline-variant text-sm">
+                    <div id="celda-medio"><p class="text-on-surface-variant text-xs uppercase mb-1">Medio de declaración</p><p id="cl-medio" class="font-medium break-words">--</p></div>
+                    <div id="celda-regimen"><p class="text-on-surface-variant text-xs uppercase mb-1">Régimen</p><p id="cl-regimen" class="font-medium">--</p></div>
+                    <div id="celda-contribuyente"><p class="text-on-surface-variant text-xs uppercase mb-1">Tipo de contribuyente</p><p id="cl-contribuyente" class="font-medium">--</p></div>
+                    <div><p class="text-on-surface-variant text-xs uppercase mb-1">Responsable</p><p id="cl-responsable" class="font-medium">--</p></div>
+                    <div><p class="text-on-surface-variant text-xs uppercase mb-1">Teléfono</p><p id="cl-telefono" class="font-medium">--</p></div>
+                    <div class="col-span-2"><p class="text-on-surface-variant text-xs uppercase mb-1">Correo</p><p id="cl-email" class="font-medium break-all">--</p></div>
+                    <div><p class="text-on-surface-variant text-xs uppercase mb-1">Cliente desde</p><p id="cl-desde" class="font-medium">--</p></div>
+                </div>
+            </div>
+
+            <div id="cl-seccion" class="hidden"></div>
+
+            <div id="cl-resumen" class="space-y-6">
+            <!-- Resumen -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button type="button" data-resumen-seccion="tareas" data-filtro="activas" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">Otras tareas abiertas</span>
+                    <span id="kpi-abiertas" class="text-2xl font-bold">--</span>
+                </button>
+                <button type="button" data-resumen-seccion="declaraciones" data-filtro="pendientes" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">Declaraciones sin presentar</span>
+                    <span id="kpi-sin-declarar" class="text-2xl font-bold">--</span>
+                </button>
+                <button type="button" data-resumen-seccion="pagos" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">Recibido por servicios extra</span>
+                    <span id="kpi-recibido" class="text-2xl font-bold text-secondary">--</span>
+                </button>
+                <button type="button" data-resumen-seccion="pagos" data-filtro="pendiente" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 text-left hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <span class="block text-xs font-semibold text-on-surface-variant uppercase mb-2">Saldo de servicios extra</span>
+                    <span id="kpi-por-cobrar" class="text-2xl font-bold text-error">--</span>
+                </button>
+            </div>
+            </div>
+
+            <template id="cl-vista-declaraciones">
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden" aria-labelledby="cl-titulo-actividad">
+                <h2 id="cl-titulo-actividad" class="p-5 font-semibold text-lg">Declaraciones <span id="contador-declaraciones" class="text-on-surface-variant font-normal"></span></h2>
+                <div class="overflow-x-auto border-t border-outline-variant">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Declaración</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Vence</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Presentada</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-declaraciones" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+            </section>
+            </template>
+
+            <template id="cl-vista-tareas">
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden" aria-labelledby="cl-titulo-actividad">
+                <h2 id="cl-titulo-actividad" class="p-5 font-semibold text-lg">Otras tareas <span id="contador-otras" class="text-on-surface-variant font-normal"></span></h2>
+                <div class="overflow-x-auto border-t border-outline-variant">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tarea</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Asignada a</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Vence</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-otras" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+            </section>
+            </template>
+
+            <template id="cl-vista-pagos">
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden" aria-labelledby="cl-titulo-actividad">
+                <h2 id="cl-titulo-actividad" class="p-5 font-semibold text-lg">Pagos de tareas <span id="contador-pagos" class="text-on-surface-variant font-normal"></span></h2>
+                <div class="overflow-x-auto border-t border-outline-variant">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tarea</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Monto</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Recibido</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-pagos" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+            </section>
+            </template>
+
+            <template id="cl-vista-movimientos">
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden" aria-labelledby="cl-titulo-actividad">
+                <h2 id="cl-titulo-actividad" class="p-5 font-semibold text-lg">Movimientos de dinero <span id="contador-movimientos" class="text-on-surface-variant font-normal"></span></h2>
+                <div class="overflow-x-auto border-t border-outline-variant">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-outline-variant bg-surface">
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Fecha</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cuenta</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Concepto</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Manejó</th>
+                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-movimientos" class="divide-y divide-outline-variant"></tbody>
+                    </table>
+                </div>
+            </section>
+            </template>
+        </div>
+    </div>
+</main>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/tareas_ui.js"></script>
+<script src="../js/dinero_ui.js"></script>
+<script src="../js/gestion_cliente.js"></script>
+<script src="../js/cliente_detalle.js"></script>
+</body>
+</html>

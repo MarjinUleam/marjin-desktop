@@ -1,0 +1,15 @@
+.mc-color { --mc-acento: var(--color-secondary); }
+.mc-color[data-nivel="vencido"] { --mc-acento: var(--color-error); }
+.mc-color[data-nivel="urgente"] { --mc-acento: #ce4c26; }
+.mc-color[data-nivel="proximo"] { --mc-acento: #9a6700; }
+:root.dark .mc-color[data-nivel="urgente"] { --mc-acento: #ffab91; }
+:root.dark .mc-color[data-nivel="proximo"] { --mc-acento: #f4cd64; }
+:root.dark .mc-color[data-nivel="vencido"] { --mc-acento: #ff938a; }
+:root.dark .mc-color[data-nivel="programado"] { --mc-acento: #65d7c4; }
+.mc-tarjeta {
+  border-top: 4px solid var(--mc-acento);
+  background: color-mix(in srgb, var(--mc-acento) 9%, var(--color-surface-container-lowest));
+}
+.mc-tarjeta:hover { background: color-mix(in srgb, var(--mc-acento) 16%, var(--color-surface-container-lowest)); }
+.mc-etiqueta { color: var(--mc-acento); }
+.mc-filtro[aria-pressed="true"] { outline: 2px solid var(--mc-acento); outline-offset: 2px; }

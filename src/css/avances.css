@@ -1,0 +1,16 @@
+.av-tabla { min-width: 1040px; }
+.av-tabla th { white-space: nowrap; }
+.av-celda { min-width: 150px; }
+.av-cliente { min-width: 220px; max-width: 280px; position: sticky; left: 0; z-index: 1; background: inherit; }
+.av-editor { width: min(580px, 100%); }
+.av-progreso { height: 5px; }
+.av-tabla select { max-width: 160px; }
+.av-tabla select:disabled { opacity: .7; }
+.av-editor textarea { resize: vertical; }
+.av-observaciones { display: flex; gap: 16px; width: 0; min-width: 100%; overflow-x: auto; padding-bottom: 8px; }
+.av-observacion { flex: 0 0 280px; min-width: 0; }
+.av-observacion-texto { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 192px; overflow-y: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .av-editor { animation: av-entrar 140ms ease-out; }
+  @keyframes av-entrar { from { transform: translateX(20px); opacity: .6; } to { transform: translateX(0); opacity: 1; } }
+}

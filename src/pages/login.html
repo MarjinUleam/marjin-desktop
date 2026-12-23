@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Iniciar Sesión - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<style>
+  .login-wrap { width: 100%; max-width: 400px; padding: 0 16px; }
+  .login-server { position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; }
+  .login-university { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 20px; }
+  .login-university-logo { display: block; width: 80px; height: auto; }
+</style>
+<script>
+  if (window.electronAPI && window.electronAPI.storeGetSync('temaOscuro')) {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-background font-sans flex min-h-screen items-center justify-center py-6">
+
+<button id="btn-configurar-servidor" class="login-server text-on-surface-variant hover:bg-surface-container-low hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" type="button" title="Configurar servidor" aria-label="Configurar servidor">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="18" height="7" rx="2"/>
+        <rect x="3" y="14" width="18" height="7" rx="2"/>
+        <path d="M7 6.5h.01M7 17.5h.01M11 6.5h6M11 17.5h6"/>
+    </svg>
+</button>
+
+<div class="login-wrap">
+
+    <!-- Tarjeta -->
+    <div class="w-full bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant p-10">
+        <h1 class="text-2xl font-bold text-on-surface mb-1">Iniciar sesión</h1>
+        <p class="text-on-surface-variant text-sm mb-6">Ingresa tus credenciales para continuar</p>
+
+        <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-2.5 mb-4"></div>
+
+        <form id="form-login" class="space-y-5">
+            <div>
+                <label for="input-email" class="block text-sm font-medium text-on-surface mb-1.5">Correo electrónico</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-xl">mail</span>
+                    <input id="input-email" class="w-full pl-10 pr-4 py-2.5 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="tucorreo@empresa.com" type="email" list="lista-correos-recientes" autocomplete="email" required/>
+                    <datalist id="lista-correos-recientes"></datalist>
+                </div>
+            </div>
+            <div>
+                <label for="input-password" class="block text-sm font-medium text-on-surface mb-1.5">Contraseña</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-xl">lock</span>
+                    <input id="input-password" class="w-full pl-10 pr-4 py-2.5 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="••••••••" type="password" autocomplete="current-password" required/>
+                </div>
+            </div>
+            <button id="btn-login" class="w-full bg-primary text-on-primary py-2.5 rounded-DEFAULT font-semibold text-sm hover:bg-primary-container transition-colors shadow-sm" type="submit">
+                Iniciar sesión
+            </button>
+        </form>
+
+    </div>
+
+    <footer class="login-university">
+        <img class="login-university-logo" src="../assets/logo-uleam.png" alt="Universidad Laica Eloy Alfaro de Manabí (Uleam)" width="1642" height="1181"/>
+        <span id="login-version" class="text-xs text-on-surface-variant"></span>
+    </footer>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/login.js"></script>
+</body>
+</html>

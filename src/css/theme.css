@@ -1,0 +1,134 @@
+/* Paleta de colores como variables CSS, para poder tener modo claro y modo
+   oscuro sin duplicar clases de Tailwind en cada página: cada clase de
+   Tailwind (bg-surface, text-on-primary, etc.) se compila a
+   `var(--color-...)`, así que basta con redefinir esas variables bajo
+   `:root.dark` para que TODA la app cambie de tema. Ver tailwind.config.cjs.
+
+   Los tokens "-fixed"/"on-*-fixed*" son, por definición de Material Design 3,
+   fijos: no cambian entre modo claro y oscuro (se usan para elementos que
+   deben verse igual en ambos temas), así que no se redefinen abajo.
+
+   Sobre el modo oscuro: no viene de una herramienta de diseño (como sí la
+   paleta clara original); se derivó manualmente siguiendo las convenciones
+   de tono de Material 3 a partir de la misma paleta de origen. Es coherente
+   y con buen contraste, pero si en algún momento se define un tema oscuro
+   "oficial" en una herramienta de diseño, estos valores son los que hay que
+   reemplazar. */
+
+:root {
+  /* Le dice al navegador/Chromium que esta página ya declara explícitamente
+     su esquema de color, para que no intente "oscurecer" sola una página que
+     detecta como clara (eso rompía las capturas de verificación) y para que
+     los controles nativos (scrollbars, checkboxes) seleccionen su variante
+     correcta según el tema activo. */
+  color-scheme: light;
+
+  --color-primary: #00236f;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #1e3a8a;
+  --color-on-primary-container: #90a8ff;
+  --color-primary-fixed: #dce1ff;
+  --color-primary-fixed-dim: #b6c4ff;
+  --color-on-primary-fixed: #00164e;
+  --color-on-primary-fixed-variant: #264191;
+  --color-inverse-primary: #b6c4ff;
+
+  --color-secondary: #006a61;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #86f2e4;
+  --color-on-secondary-container: #006f66;
+  --color-secondary-fixed: #89f5e7;
+  --color-secondary-fixed-dim: #6bd8cb;
+  --color-on-secondary-fixed: #00201d;
+  --color-on-secondary-fixed-variant: #005049;
+
+  --color-tertiary: #3e2400;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #5c3800;
+  --color-on-tertiary-container: #ef9900;
+  --color-tertiary-fixed: #ffddb8;
+  --color-tertiary-fixed-dim: #ffb95f;
+  --color-on-tertiary-fixed: #2a1700;
+  --color-on-tertiary-fixed-variant: #653e00;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-background: #f8f9ff;
+  --color-on-background: #0b1c30;
+  --color-surface: #f8f9ff;
+  --color-on-surface: #0b1c30;
+  --color-surface-variant: #d3e4fe;
+  --color-on-surface-variant: #444651;
+  --color-surface-dim: #cbdbf5;
+  --color-surface-bright: #f8f9ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #eff4ff;
+  --color-surface-container: #e5eeff;
+  --color-surface-container-high: #dce9ff;
+  --color-surface-container-highest: #d3e4fe;
+  --color-surface-tint: #4059aa;
+
+  --color-outline: #757682;
+  --color-outline-variant: #c5c5d3;
+  --color-inverse-surface: #213145;
+  --color-inverse-on-surface: #eaf1ff;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* primary/secondary/tertiary/error, tomados como color plano tipo VS Code
+     (su tema oscuro usa acentos de tono medio-bajo como relleno de botón,
+     con texto blanco encima — no el tono más CLARO del color como base, que
+     es la convención de Material 3 y la razón de que el primer ajuste
+     siguiera sintiéndose "neón" en botones/chips grandes). Se bajó bastante
+     más la luminosidad de los 4, y el texto "on-*" pasó de un tono casi
+     negro (pensado para ir sobre un relleno claro) a blanco, igual que en
+     los botones de VS Code. Contraste contra el fondo oscuro (#10131a) y
+     contra el texto blanco verificado con un script (≥3:1 y ~4.2-4.7:1
+     respectivamente — el mismo balance que usa el propio botón azul de
+     VS Code, que tampoco llega a 4.5:1 contra su fondo). */
+  --color-primary: #1839bf;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #26418f;
+  --color-on-primary-container: #dce1ff;
+  --color-inverse-primary: #00236f;
+
+  --color-secondary: #27867a;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #005049;
+  --color-on-secondary-container: #89f5e7;
+
+  --color-tertiary: #a8640b;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #653e00;
+  --color-on-tertiary-container: #ffddb8;
+
+  --color-error: #e3331c;
+  --color-on-error: #ffffff;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-background: #10131a;
+  --color-on-background: #e1e2ec;
+  --color-surface: #10131a;
+  --color-on-surface: #e1e2ec;
+  --color-surface-variant: #45464f;
+  --color-on-surface-variant: #c6c6d4;
+  --color-surface-dim: #10131a;
+  --color-surface-bright: #363b47;
+  --color-surface-container-lowest: #0b0e13;
+  --color-surface-container-low: #181c24;
+  --color-surface-container: #1c212b;
+  --color-surface-container-high: #272c37;
+  --color-surface-container-highest: #323744;
+  --color-surface-tint: #b6c4ff;
+
+  --color-outline: #8f9099;
+  --color-outline-variant: #45464f;
+  --color-inverse-surface: #e1e2ec;
+  --color-inverse-on-surface: #2d3140;
+}

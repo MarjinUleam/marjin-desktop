@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Servicios extra - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<link href="../css/sidebar.css" rel="stylesheet"/>
+<script>
+  if (window.electronAPI) {
+    if (window.electronAPI.storeGetSync('sidebarColapsado')) {
+      document.documentElement.classList.add('colapsado');
+    }
+    if (window.electronAPI.storeGetSync('temaOscuro')) {
+      document.documentElement.classList.add('dark');
+    }
+    const usuarioSesion = window.electronAPI.storeGetSync('usuarioActual');
+    if (usuarioSesion && usuarioSesion.rol) {
+      document.documentElement.classList.add('rol-' + usuarioSesion.rol);
+    }
+  }
+</script>
+</head>
+<body class="bg-background font-sans text-on-surface flex h-screen overflow-hidden">
+
+<div id="sidebar-placeholder"></div>
+
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+    <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant gap-4">
+        <h2 class="font-semibold text-lg shrink-0">Servicios extra</h2>
+        <div class="flex items-center gap-2">
+            <input type="month" id="mes-descarga" class="border border-outline-variant rounded-DEFAULT px-3 py-2 text-sm bg-surface-container-lowest" />
+            <button id="btn-descargar-mes" type="button" class="border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1 hover:bg-surface-container-low whitespace-nowrap">
+                <span class="material-symbols-outlined text-lg">calendar_month</span> Descargar mes
+            </button>
+            <button id="btn-exportar-pagos" type="button" class="border border-outline-variant text-on-surface-variant px-4 py-2 rounded-DEFAULT text-sm font-semibold flex items-center gap-1 hover:bg-surface-container-low whitespace-nowrap">
+                <span class="material-symbols-outlined text-lg">download</span> Exportar
+            </button>
+        </div>
+    </header>
+
+    <div class="flex-1 overflow-y-auto p-container-padding">
+        <div class="max-w-6xl mx-auto space-y-4">
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+
+            <!-- KPIs rápidos -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Total pendiente</h3>
+                    <div id="kpi-pendiente" class="text-2xl font-bold text-error">--</div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Total pagado</h3>
+                    <div id="kpi-pagado" class="text-2xl font-bold text-secondary">--</div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Pagos registrados</h3>
+                    <div id="kpi-total" class="text-2xl font-bold">--</div>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div class="flex gap-2">
+                    <button class="filtro-pago px-3 py-1.5 rounded-full text-xs font-semibold bg-primary text-white" data-estado="">Todos</button>
+                    <button class="filtro-pago px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="pendiente">Pendientes</button>
+                    <button class="filtro-pago px-3 py-1.5 rounded-full text-xs font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low" data-estado="pagado">Pagados</button>
+                </div>
+                <div class="flex items-end gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-fecha-desde">Desde</label>
+                        <input type="date" id="filtro-fecha-desde" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-on-surface-variant mb-1" for="filtro-fecha-hasta">Hasta</label>
+                        <input type="date" id="filtro-fecha-hasta" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest" />
+                    </div>
+                    <button id="btn-limpiar-fecha" type="button" class="text-xs font-semibold text-on-surface-variant hover:underline pb-2">Limpiar</button>
+                </div>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b border-outline-variant bg-surface">
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Tarea</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cliente</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Asignado a</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Monto</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Recibido</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Estado</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Fecha de pago</th>
+                            <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-pagos" class="divide-y divide-outline-variant">
+                        <tr><td colspan="8" class="p-4 text-center text-on-surface-variant">Cargando...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p id="contador-pagos" class="text-xs text-on-surface-variant"></p>
+        </div>
+    </div>
+</main>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/dinero_ui.js"></script>
+<script src="../js/pagos.js"></script>
+</body>
+</html>

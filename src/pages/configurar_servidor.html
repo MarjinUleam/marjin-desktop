@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Configurar servidor - Marjin</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="../css/theme.css" rel="stylesheet"/>
+<link href="../css/tailwind-build.css" rel="stylesheet"/>
+<link href="../css/base.css" rel="stylesheet"/>
+<style>
+  .login-wrap { width: 100%; max-width: 440px; padding: 0 16px; }
+</style>
+<script>
+  if (window.electronAPI && window.electronAPI.storeGetSync('temaOscuro')) {
+    document.documentElement.classList.add('dark');
+  }
+</script>
+</head>
+<body class="bg-background font-sans flex h-screen items-center justify-center">
+
+<div class="login-wrap">
+
+    <!-- Tarjeta -->
+    <div class="w-full bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant p-10">
+        <h1 class="text-2xl font-bold text-on-surface mb-1">Configurar servidor</h1>
+        <p class="text-on-surface-variant text-sm mb-6">Conecta este equipo al servidor de Marjin.</p>
+
+        <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-2.5 mb-4"></div>
+
+        <div class="grid grid-cols-3 gap-2 mb-4">
+            <button id="btn-tipo-local" type="button" class="tipo-servidor px-2 py-2 rounded-DEFAULT text-xs font-semibold border border-outline-variant text-on-surface-variant">Este equipo</button>
+            <button id="btn-tipo-red" type="button" class="tipo-servidor px-2 py-2 rounded-DEFAULT text-xs font-semibold border border-outline-variant text-on-surface-variant">Red local</button>
+            <button id="btn-tipo-nube" type="button" class="tipo-servidor px-2 py-2 rounded-DEFAULT text-xs font-semibold border border-outline-variant text-on-surface-variant">En la nube</button>
+        </div>
+
+        <form id="form-servidor" class="space-y-2">
+            <div>
+                <label for="input-url" class="block text-sm font-medium text-on-surface mb-1.5">Dirección del servidor</label>
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-xl">dns</span>
+                    <input id="input-url" class="w-full pl-10 pr-4 py-2.5 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="http://192.168.1.50:8000" type="text" required/>
+                </div>
+                <p id="ayuda-url" class="text-xs text-on-surface-variant mt-1.5"></p>
+            </div>
+            <button id="btn-continuar" class="w-full bg-primary text-on-primary py-2.5 rounded-DEFAULT font-semibold text-sm hover:bg-primary-container transition-colors shadow-sm mt-3" type="submit">
+                Probar conexión y continuar
+            </button>
+        </form>
+        <button id="btn-volver-login" class="hidden w-full text-sm font-medium text-primary hover:underline mt-6" type="button">Volver al inicio</button>
+    </div>
+
+    <p class="text-center text-xs text-on-surface-variant mt-6">© 2026 Marjin</p>
+</div>
+
+<script src="../js/util.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/configurar_servidor.js"></script>
+</body>
+</html>

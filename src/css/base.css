@@ -1,0 +1,116 @@
+/* Estilos globales compartidos por toda la app. Antes este bloque estaba
+   copiado y pegado en el <head> de las 9 páginas. */
+
+/* Cada navegación de esta app es una recarga completa de página (no es una
+   SPA), lo que incluye al sidebar: se destruye y se reconstruye desde cero
+   en cada clic, y eso se veía como un salto/parpadeo brusco. En vez de
+   convertir la app en una SPA (cambio grande, tocaría las ~20 pantallas),
+   se usa la API de View Transitions de Chromium para navegaciones entre
+   documentos: con esta única regla, el navegador hace un fundido suave
+   entre la captura de la página vieja y la nueva, en vez del corte seco de
+   siempre. Sigue siendo una recarga real por debajo, solo se ve mejor.
+   Soportado desde Chrome/Chromium 126 — Electron 43 va muy por delante. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.15s;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.fill-icon {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Esta es una app de escritorio, no una página web de lectura: nada de la
+   interfaz (tablas, tarjetas, encabezados, botones) está pensado para
+   seleccionarse con el mouse. Antes solo se desactivaba la selección en
+   botones/íconos/enlaces, pero eso dejaba seleccionable todo lo demás
+   (tarjetas, filas, párrafos), así que un clic-y-arrastre normal seguía
+   terminando en una selección grande de "información del sistema" — y
+   además, al arrastrar desde una zona seleccionable hacia una que no lo
+   era, el navegador mostraba el cursor de "selección no permitida"
+   (el círculo con la diagonal), que se ve descuidado.
+   La solución limpia es desactivar la selección en toda la app por
+   defecto, y sólo reactivarla donde sí tiene sentido copiar texto: campos
+   de formulario (inputs/textarea) y cualquier contenido editable. */
+html, body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Secciones secundarias que empiezan cerradas (menos contenido de entrada,
+   lo pidió la dueña al ver la app por primera vez): un <details> nativo con
+   el <summary> estilado para que se vea igual que el encabezado de tarjeta
+   de siempre, más una flecha que rota al abrirse. Nada de JavaScript propio:
+   el navegador ya maneja abrir/cerrar. */
+summary.resumen-colapsable {
+  list-style: none;
+}
+
+summary.resumen-colapsable::-webkit-details-marker {
+  display: none;
+}
+
+details .icono-colapsar {
+  transition: transform 0.15s ease;
+}
+
+details[open] .icono-colapsar {
+  transform: rotate(180deg);
+}
+
+/* Mismo gesto (flecha que rota) para un panel colapsable que no es un
+   <details> — ej. los filtros de Tareas, que necesitan un contador aparte
+   sobre el botón, así que se abren/cierran por JS en vez de nativamente. */
+.icono-colapsar-btn {
+  transition: transform 0.15s ease;
+}
+
+.icono-colapsar-btn.rotado {
+  transform: rotate(180deg);
+}
+
+/* Ayuda opcional: cerrada al entrar, accesible con ratón y teclado. */
+.ayuda-contextual {
+  color: var(--color-on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.ayuda-contextual > summary {
+  cursor: pointer;
+  width: fit-content;
+  border-radius: 4px;
+}
+
+.ayuda-contextual > summary:hover {
+  color: var(--color-primary);
+}
+
+.ayuda-contextual > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.ayuda-contextual > div {
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface-container-low);
+  border-radius: 8px;
+  max-width: 48rem;
+}
+
+.ayuda-contextual p + p { margin-top: 0.5rem; }

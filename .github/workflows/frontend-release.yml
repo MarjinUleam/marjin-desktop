@@ -1,0 +1,169 @@
+name: Publicar aplicación de escritorio
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión estable exacta de package.json (ejemplo 1.0.17)
+        required: true
+        type: string
+  push:
+    tags:
+      - 'frontend-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-release
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validar versión y procedencia
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          SOURCE_REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          $version = if ($env:EVENT_NAME -eq 'push') {
+            if ($env:SOURCE_REF -notmatch '^refs/tags/frontend-v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$') {
+              throw 'La etiqueta debe ser frontend-vX.Y.Z.'
+            }
+            $Matches[1]
+          } else { $env:INPUT_VERSION }
+          if ($version -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw 'Se requiere una versión estable X.Y.Z.'
+          }
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'Solo se publican cambios incorporados a main.' }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Instalar dependencias bloqueadas
+        run: npm ci
+
+      - name: Comprobar versión y repositorio de distribución
+        run: node scripts/preparar-release.cjs $env:RELEASE_VERSION --solo-version
+
+      - name: Pruebas de lógica
+        run: npm test
+
+      - name: Pruebas de interfaz
+        run: |
+          npm run build:css
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar el diseño de la aplicación.' }
+          npm run test:ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de Avances.' }
+          npm run test:gestion-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de gestión.' }
+          npm run test:resumen-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas del resumen de cobros.' }
+          npm run test:actualizaciones-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de interfaz del actualizador.' }
+          npm run test:conexion-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de conexión.' }
+          npm run test:movimiento-sesion-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de autoría de movimientos.' }
+          npm run test:medio-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas del medio de declaración.' }
+          npm run test:calendario-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas del calendario.' }
+          npm run test:equipo-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de declaraciones compartidas.' }
+          npm run test:clientes-equipo-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas de clientes compartidos.' }
+          npm run test:mapa-clientes-ui
+          if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas del mapa de clientes.' }
+
+      - name: Compilar instalador Windows x64 sin publicar
+        run: npm run build -- --win --x64
+
+      - name: Probar descarga real del instalador por el actualizador
+        run: node tests/run-ui.cjs actualizacion-local.electron.cjs
+
+      - name: Verificar integridad y preparar únicamente archivos distribuibles
+        run: node scripts/preparar-release.cjs $env:RELEASE_VERSION
+
+      - name: Publicar Release completo
+        env:
+          GH_TOKEN: ${{ secrets.MARJIN_RELEASES_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
+            throw 'Configura el secreto MARJIN_RELEASES_TOKEN con acceso de escritura a marjin-releases.'
+          }
+          $repo = 'NAVAS2002/marjin-releases'
+          $version = $env:RELEASE_VERSION
+          $tag = "v$version"
+          $repoJson = & gh api "repos/$repo"
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo consultar el repositorio de distribución.' }
+          $repoInfo = $repoJson | ConvertFrom-Json
+          if ($repoInfo.private -or $repoInfo.full_name -cne $repo) {
+            throw 'La distribución debe hacerse en el repositorio público previsto.'
+          }
+          $listaJson = & gh release list --repo $repo --limit 1000 --json tagName,isDraft,isPrerelease
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron consultar las versiones existentes.' }
+          $releases = @($listaJson | ConvertFrom-Json)
+          if ($releases.Count -ge 1000) { throw 'Revisar la paginación antes de publicar más versiones.' }
+          $existente = @($releases | Where-Object { $_.tagName -eq $tag })
+          if ($existente.Count -gt 0 -and !$existente[0].isDraft) {
+            throw 'Esta versión ya está publicada. Incrementa la versión; no se sobrescriben instaladores publicados.'
+          }
+          foreach ($release in $releases) {
+            if (!$release.isDraft -and !$release.isPrerelease -and $release.tagName -match '^v(\d+\.\d+\.\d+)$') {
+              if ([version]$Matches[1] -ge [version]$version) {
+                throw 'La nueva versión debe ser mayor que las versiones estables publicadas.'
+              }
+            }
+          }
+          if ($existente.Count -eq 0) {
+            $notas = Join-Path $env:RUNNER_TEMP 'marjin-release-notas.md'
+            @"
+          Marjin $version para Windows x64.
+
+          Descargue el instalador para la primera instalación. Las instalaciones compatibles reciben esta versión desde la aplicación.
+          "@ | Set-Content -LiteralPath $notas -Encoding utf8
+            & gh release create $tag --repo $repo --draft --title "Marjin $version" --notes-file $notas
+            if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el borrador del Release.' }
+          }
+          $staging = Join-Path (Get-Location) 'dist/release-assets'
+          $archivos = @(Get-ChildItem -LiteralPath $staging -File)
+          if ($archivos.Count -ne 3) { throw 'La publicación requiere exactamente tres archivos verificados.' }
+          $rutas = @($archivos | ForEach-Object { $_.FullName })
+          & gh release upload $tag @rutas --repo $repo --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron subir todos los archivos; el Release continúa como borrador.' }
+          $detalleJson = & gh release view $tag --repo $repo --json isDraft,assets
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo comprobar el borrador subido.' }
+          $detalle = $detalleJson | ConvertFrom-Json
+          $esperados = @($archivos | ForEach-Object { $_.Name })
+          $publicados = @($detalle.assets | ForEach-Object { $_.name })
+          if (!$detalle.isDraft -or $publicados.Count -ne 3 -or (Compare-Object $esperados $publicados)) {
+            throw 'El borrador contiene archivos inesperados o cambió durante la publicación.'
+          }
+          $verificacion = Join-Path $env:RUNNER_TEMP "marjin-verificar-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)"
+          & gh release download $tag --repo $repo --dir $verificacion
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar los archivos para comprobar su integridad.' }
+          foreach ($archivo in $archivos) {
+            $original = (Get-FileHash -LiteralPath $archivo.FullName -Algorithm SHA512).Hash
+            $descargado = (Get-FileHash -LiteralPath (Join-Path $verificacion $archivo.Name) -Algorithm SHA512).Hash
+            if ($original -cne $descargado) { throw "Integridad incorrecta: $($archivo.Name). El Release sigue como borrador." }
+          }
+          & gh release edit $tag --repo $repo --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw 'Los archivos están completos, pero no se pudo publicar el borrador.' }
+          "Publicada versión $version en https://github.com/$repo/releases/tag/$tag" >> $env:GITHUB_STEP_SUMMARY
