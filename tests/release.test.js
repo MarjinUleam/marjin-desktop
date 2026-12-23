@@ -12,7 +12,7 @@ function preparar(t) {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'marjin-release-test-'));
   t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
   const version = '1.2.3';
-  const feed = { provider: 'github', owner: 'NAVAS2002', repo: 'marjin-releases' };
+  const feed = { provider: 'github', owner: 'MarjinUleam', repo: 'marjin-releases' };
   fs.writeFileSync(path.join(raiz, 'package.json'), JSON.stringify({ version, build: { publish: feed } }));
   fs.writeFileSync(path.join(raiz, 'package-lock.json'), JSON.stringify({ version, packages: { '': { version } } }));
   const dist = path.join(raiz, 'dist');
@@ -51,7 +51,7 @@ test('rechaza versiones diferentes y credenciales en el feed distribuido', t => 
   assert.throws(() => verificarVersion('1.2.4', datos.raiz), /coincidir/);
   assert.throws(() => verificarVersion('1.2.3-beta.1', datos.raiz), /estable/);
   fs.writeFileSync(path.join(datos.dist, 'win-unpacked', 'resources', 'app-update.yml'), yaml.dump({
-    provider: 'github', owner: 'NAVAS2002', repo: 'marjin-releases', token: 'credencial-ficticia',
+    provider: 'github', owner: 'MarjinUleam', repo: 'marjin-releases', token: 'credencial-ficticia',
   }));
   assert.throws(() => prepararRelease(datos), /credenciales/);
   assert.equal(fs.existsSync(datos.destino), false);
