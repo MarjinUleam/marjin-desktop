@@ -287,6 +287,9 @@ const api = {
 
   // --- Dinero: cuentas (Caja y bancos) y libro de movimientos ---
   listarCuentas: (soloActivas = false) => apiFetch(`/api/v1/dinero/cuentas${soloActivas ? '?solo_activas=true' : ''}`),
+  obtenerCuadre: (fecha) => apiFetch(`/api/v1/dinero/cuadre?fecha=${encodeURIComponent(fecha)}`),
+  guardarCuadre: (fecha, cuentaId, datos) =>
+    apiFetch(`/api/v1/dinero/cuadre/${fecha}/${cuentaId}`, { method: 'PUT', body: JSON.stringify(datos) }),
   crearCuenta: (datos) => apiFetch('/api/v1/dinero/cuentas', { method: 'POST', body: JSON.stringify(datos) }),
   editarCuenta: (id, datos) => apiFetch(`/api/v1/dinero/cuentas/${id}`, { method: 'PUT', body: JSON.stringify(datos) }),
   listarMovimientos: (filtros = {}) => {

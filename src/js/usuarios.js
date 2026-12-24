@@ -23,6 +23,7 @@ let listaRoles = [];
 
   // Event Listeners Modal Nuevo
   document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
+    Object.assign(document.getElementById('nu-fecha-nacimiento'), limitesNacimiento());
     document.getElementById('modal-nuevo-usuario').classList.remove('hidden');
   });
   
@@ -156,6 +157,13 @@ async function cargarUsuarios() {
   }
 }
 
+// Mismas reglas que el servidor: entre 18 y 100 años cumplidos.
+function limitesNacimiento() {
+  const [anio, resto] = [Number(hoyISO().slice(0, 4)), hoyISO().slice(4)];
+  const dia = resto === '-02-29' ? '-02-28' : resto;
+  return { min: `${anio - 100}${dia}`, max: `${anio - 18}${dia}` };
+}
+
 async function crearUsuario() {
   const nombre = document.getElementById('nu-nombre').value.trim();
   const cedula = document.getElementById('nu-cedula').value.trim();
@@ -182,9 +190,9 @@ async function crearUsuario() {
     mostrarError('Ingresa un correo electrónico válido.', 'modal-error'); return;
   }
 
-  const fecha = new Date(fecha_nacimiento);
-  if (fecha > new Date()) {
-    mostrarError('La fecha de nacimiento no puede ser futura.', 'modal-error'); return;
+  const limites = limitesNacimiento();
+  if (fecha_nacimiento < limites.min || fecha_nacimiento > limites.max) {
+    mostrarError('Revisa la fecha de nacimiento: la edad debe estar entre 18 y 100 años.', 'modal-error'); return;
   }
 
   try {
@@ -223,6 +231,9 @@ function abrirModalEditar(id) {
   document.getElementById('eu-genero').value = u.genero || '';
 
   document.getElementById('eu-password').value = '';
+  const nacimiento = document.getElementById('eu-fecha-nacimiento');
+  Object.assign(nacimiento, limitesNacimiento());
+  nacimiento.value = u.fecha_nacimiento || '';
   
   document.getElementById('modal-editar-usuario').classList.remove('hidden');
 }
@@ -253,6 +264,12 @@ async function guardarEdicionUsuario() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     mostrarError('Ingresa un correo electrónico válido.', 'modal-error-editar'); return;
   }
+  const fecha_nacimiento = document.getElementById('eu-fecha-nacimiento').value;
+  const limites = limitesNacimiento();
+  if (fecha_nacimiento && fecha_nacimiento !== anterior?.fecha_nacimiento
+      && (fecha_nacimiento < limites.min || fecha_nacimiento > limites.max)) {
+    mostrarError('Revisa la fecha de nacimiento: la edad debe estar entre 18 y 100 años.', 'modal-error-editar'); return;
+  }
   if (password && password.length < 6) {
     mostrarError('Si cambias la contraseña, debe tener al menos 6 caracteres.', 'modal-error-editar'); return;
   }
@@ -260,6 +277,7 @@ async function guardarEdicionUsuario() {
   try {
     const datos = { nombre, cedula, email, numero_telefonico, rol_id: rolId, genero };
     if (password) datos.password = password;
+    if (fecha_nacimiento) datos.fecha_nacimiento = fecha_nacimiento;
 
     await api.editarUsuario(usuarioAEditarId, datos);
 

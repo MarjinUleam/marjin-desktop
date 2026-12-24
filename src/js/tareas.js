@@ -456,6 +456,7 @@ async function abrirModalNuevaTarea() {
   ['nt-titulo', 'nt-descripcion', 'nt-vencimiento', 'nt-monto', 'nt-cliente-buscar', 'nt-cliente-id', 'nt-frecuente-buscar'].forEach(
     (id) => (document.getElementById(id).value = '')
   );
+  document.getElementById('nt-vencimiento').min = hoyISO();
   document.getElementById('nt-cliente-resultados').classList.add('hidden');
   document.getElementById('nt-frecuente-resultados').classList.add('hidden');
 
@@ -556,6 +557,12 @@ async function crearTarea() {
   const clienteObligatorio = tipo === 'declaracion';
 
   const necesitaAsignada = esGerente && !clienteObligatorio;
+  // El atributo min no impide teclear una fecha pasada.
+  if (vencimiento && vencimiento < hoyISO()) {
+    errorEl.textContent = 'La fecha de vencimiento no puede ser anterior a hoy.';
+    errorEl.classList.remove('hidden');
+    return;
+  }
   if (!titulo || (clienteObligatorio && !clienteId) || (necesitaAsignada && !usuarioId)) {
     errorEl.textContent = necesitaAsignada
       ? `Título${clienteObligatorio ? ', cliente' : ''} y trabajador asignado son obligatorios.`
