@@ -1,3 +1,4 @@
+# Cada push a main publica una versión nueva en MarjinUleam/marjin-releases (requiere el secreto MARJIN_RELEASES_TOKEN).
 name: Publicar aplicación de escritorio
 
 on:
