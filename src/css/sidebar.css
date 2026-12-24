@@ -1,15 +1,3 @@
-/* Estilos del sidebar colapsable. Se incluye desde el <head> de cada
-   página que usa el sidebar. La lógica de colapsar/expandir vive en
-   src/js/sidebar.js.
-
-   IMPORTANTE sobre el anti-parpadeo:
-   Todo el estado "colapsado" cuelga de UNA sola clase en <html>. Esa clase
-   se aplica de forma SÍNCRONA (ver el <script> en el <head> de cada página,
-   que lee la preferencia guardada con storeGetSync) ANTES del primer
-   render. Así, cuando sidebar.js inyecta el HTML del sidebar de forma
-   asíncrona más tarde, el layout ya está correcto desde el primer frame —
-   no hay "salto" visual de expandido a colapsado. */
-
 :root {
   --sidebar-w: 260px;
 }

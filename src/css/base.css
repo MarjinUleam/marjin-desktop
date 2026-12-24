@@ -27,18 +27,7 @@
   font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Esta es una app de escritorio, no una página web de lectura: nada de la
-   interfaz (tablas, tarjetas, encabezados, botones) está pensado para
-   seleccionarse con el mouse. Antes solo se desactivaba la selección en
-   botones/íconos/enlaces, pero eso dejaba seleccionable todo lo demás
-   (tarjetas, filas, párrafos), así que un clic-y-arrastre normal seguía
-   terminando en una selección grande de "información del sistema" — y
-   además, al arrastrar desde una zona seleccionable hacia una que no lo
-   era, el navegador mostraba el cursor de "selección no permitida"
-   (el círculo con la diagonal), que se ve descuidado.
-   La solución limpia es desactivar la selección en toda la app por
-   defecto, y sólo reactivarla donde sí tiene sentido copiar texto: campos
-   de formulario (inputs/textarea) y cualquier contenido editable. */
+
 html, body {
   user-select: none;
   -webkit-user-select: none;
@@ -51,11 +40,7 @@ textarea,
   -webkit-user-select: text;
 }
 
-/* Secciones secundarias que empiezan cerradas (menos contenido de entrada,
-   lo pidió la dueña al ver la app por primera vez): un <details> nativo con
-   el <summary> estilado para que se vea igual que el encabezado de tarjeta
-   de siempre, más una flecha que rota al abrirse. Nada de JavaScript propio:
-   el navegador ya maneja abrir/cerrar. */
+
 summary.resumen-colapsable {
   list-style: none;
 }
