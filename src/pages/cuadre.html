@@ -31,40 +31,45 @@
 
 <main class="flex-1 flex flex-col h-screen overflow-hidden">
     <header class="flex items-center justify-between h-16 px-6 sticky top-0 bg-surface-container-lowest border-b border-outline-variant gap-4">
-        <h2 class="font-semibold text-lg shrink-0">Cuadre diario</h2>
-        <div class="flex items-center gap-2">
-            <button id="cq-anterior" type="button" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest" title="Día anterior">‹</button>
-            <input id="cq-fecha" type="date" aria-label="Día a cuadrar" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest"/>
-            <button id="cq-siguiente" type="button" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest disabled:opacity-40" title="Día siguiente">›</button>
-        </div>
+        <h2 class="font-semibold text-lg shrink-0">Dinero</h2>
     </header>
+    <nav id="pestanas-dinero" aria-label="Secciones de Dinero" class="flex shrink-0 gap-1 px-6 bg-surface-container-lowest border-b border-outline-variant overflow-x-auto"></nav>
 
     <div class="flex-1 overflow-y-auto p-container-padding">
-        <div class="max-w-7xl mx-auto space-y-4">
-            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
-            <div id="mensaje-ok" class="hidden bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3"></div>
-            <p id="cq-resumen" class="text-sm text-on-surface-variant"></p>
-
-            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="border-b border-outline-variant bg-surface">
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Cuenta</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Al iniciar</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Ingresos</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Egresos</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Según sistema</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Contado</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase text-right">Diferencia</th>
-                                <th class="p-3 text-xs font-semibold text-on-surface-variant uppercase">Observación</th>
-                                <th class="p-3"></th>
-                            </tr>
-                        </thead>
-                        <tbody id="cq-tabla" class="divide-y divide-outline-variant"></tbody>
-                    </table>
+        <div class="max-w-5xl mx-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="cq-titulo" class="font-semibold text-lg first-letter:uppercase"></h3>
+                <div class="flex items-center gap-2">
+                    <button id="cq-anterior" type="button" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest hover:bg-surface-container-low" title="Día anterior">‹</button>
+                    <input id="cq-fecha" type="date" aria-label="Día a cuadrar" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest hover:bg-surface-container-low"/>
+                    <button id="cq-siguiente" type="button" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest hover:bg-surface-container-low disabled:opacity-40" title="Día siguiente">›</button>
+                    <button id="cq-hoy" type="button" class="border border-outline-variant rounded-DEFAULT px-3 py-1.5 text-sm bg-surface-container-lowest hover:bg-surface-container-low font-semibold">Hoy</button>
                 </div>
             </div>
+
+            <div id="mensaje-error" class="hidden bg-error-container text-on-error-container text-sm rounded-DEFAULT px-4 py-3"></div>
+            <div id="mensaje-ok" class="hidden bg-secondary-container text-on-secondary-container text-sm rounded-DEFAULT px-4 py-3"></div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Según sistema</h3>
+                    <div id="cq-total-sistema" class="text-2xl font-bold">--</div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Contado</h3>
+                    <div id="cq-total-contado" class="text-2xl font-bold">--</div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Diferencia</h3>
+                    <div id="cq-total-diferencia" class="text-2xl font-bold">--</div>
+                </div>
+                <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
+                    <h3 class="text-xs font-semibold text-on-surface-variant uppercase mb-2">Cuentas cuadradas</h3>
+                    <div id="cq-cuadradas" class="text-2xl font-bold">--</div>
+                </div>
+            </div>
+
+            <div id="cq-cuentas" class="space-y-3"></div>
         </div>
     </div>
 </main>
@@ -72,6 +77,7 @@
 <script src="../js/util.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/sidebar.js"></script>
+<script src="../js/pestanas_dinero.js"></script>
 <script src="../js/cuadre.js"></script>
 </body>
 </html>

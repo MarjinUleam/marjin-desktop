@@ -16,6 +16,10 @@ let cuadreDelDia = null;
   fecha.addEventListener('change', cargarCuadre);
   document.getElementById('cq-anterior').addEventListener('click', () => moverDia(-1));
   document.getElementById('cq-siguiente').addEventListener('click', () => moverDia(1));
+  document.getElementById('cq-hoy').addEventListener('click', () => {
+    fecha.value = hoyISO();
+    cargarCuadre();
+  });
   await cargarCuadre();
 })();
 
@@ -35,8 +39,11 @@ async function cargarCuadre() {
   ['mensaje-error', 'mensaje-ok'].forEach((id) => document.getElementById(id).classList.add('hidden'));
   document.getElementById('cq-siguiente').disabled = fecha >= hoyISO();
   cuadreDelDia = null;
-  document.getElementById('cq-resumen').textContent = 'Cargando...';
-  document.getElementById('cq-tabla').innerHTML = '';
+  document.getElementById('cq-titulo').textContent = new Date(`${fecha}T00:00:00`)
+    .toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  ['cq-total-sistema', 'cq-total-contado', 'cq-total-diferencia', 'cq-cuadradas']
+    .forEach((id) => (document.getElementById(id).textContent = '--'));
+  document.getElementById('cq-cuentas').innerHTML = '<p class="text-sm text-on-surface-variant">Cargando...</p>';
   try {
     const respuesta = await api.obtenerCuadre(fecha);
     // Si ya se eligió otro día mientras llegaba, se descarta.
@@ -44,7 +51,7 @@ async function cargarCuadre() {
     cuadreDelDia = respuesta;
     pintarCuadre();
   } catch (error) {
-    document.getElementById('cq-resumen').textContent = '';
+    document.getElementById('cq-cuentas').innerHTML = '';
     mostrarError('No se pudo cargar el cuadre: ' + error.message);
   }
 }
@@ -55,50 +62,91 @@ function textoDiferencia(diferencia) {
   return `<span class="text-error font-semibold">${valor > 0 ? 'Sobra' : 'Falta'} ${formatearMonto(Math.abs(valor))}</span>`;
 }
 
-function filaDeCuenta(c) {
+function tarjetaDeCuenta(c) {
   const q = c.cuadre;
-  const campo = 'px-2 py-1 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm';
-  const nota = q
-    ? `<span class="block text-[11px] text-on-surface-variant">${escaparHtml(q.registrado_por_nombre || '—')} · ${formatearFechaHora(q.actualizado_en)}</span>` +
-      (q.desactualizado ? `<span class="block text-[11px] text-error">Los movimientos cambiaron después de cuadrar (antes: ${formatearMonto(q.saldo_sistema)}). Vuelve a guardar.</span>` : '')
-    : '<span class="block text-[11px] text-on-surface-variant">Sin cuadrar</span>';
+  const campo = 'w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm';
+  const [etiqueta, color] = !q
+    ? ['Sin cuadrar', 'bg-surface-container-low text-on-surface-variant']
+    : q.desactualizado
+      ? ['Volver a cuadrar', 'bg-error-container text-on-error-container']
+      : Number(q.diferencia) === 0
+        ? ['Cuadrado', 'bg-secondary-container text-on-secondary-container']
+        : ['Con diferencia', 'bg-error-container text-on-error-container'];
+  const cifra = (nombre, valor, clase = '') =>
+    `<div><div class="text-xs text-on-surface-variant">${nombre}</div><div class="font-semibold ${clase}">${formatearMonto(valor)}</div></div>`;
   return `
-    <tr data-cuenta="${c.cuenta_id}">
-      <td class="p-3 font-medium">${escaparHtml(c.nombre)}${nota}</td>
-      <td class="p-3 text-right">${formatearMonto(c.saldo_anterior)}</td>
-      <td class="p-3 text-right text-secondary">${formatearMonto(c.ingresos)}</td>
-      <td class="p-3 text-right text-error">${formatearMonto(c.egresos)}</td>
-      <td class="p-3 text-right font-semibold">${formatearMonto(c.saldo_sistema)}</td>
-      <td class="p-3"><input data-contado type="number" step="0.01" aria-label="Contado en ${escaparHtml(c.nombre)}" value="${q ? escaparHtml(q.saldo_contado) : ''}" class="w-28 text-right ${campo}"></td>
-      <td class="p-3 text-right whitespace-nowrap" data-diferencia>—</td>
-      <td class="p-3"><input data-observacion type="text" maxlength="500" aria-label="Observación de ${escaparHtml(c.nombre)}" value="${q ? escaparHtml(q.observacion || '') : ''}" class="w-full min-w-40 ${campo}"></td>
-      <td class="p-3 text-right"><button data-guardar type="button" class="bg-primary text-white px-3 py-1.5 rounded-DEFAULT text-xs font-semibold">Guardar</button></td>
-    </tr>`;
+    <article data-cuenta="${c.cuenta_id}" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-on-surface-variant">${c.tipo === 'caja' ? 'payments' : 'account_balance'}</span>
+          <h4 class="font-semibold">${escaparHtml(c.nombre)}</h4>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${color}">${etiqueta}</span>
+        </div>
+        <button data-ver type="button" class="text-xs font-semibold text-primary hover:underline">Ver movimientos del día</button>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        ${cifra('Al iniciar', c.saldo_anterior)}
+        ${cifra('Ingresos', c.ingresos, 'text-secondary')}
+        ${cifra('Egresos', c.egresos, 'text-error')}
+        ${cifra('Según sistema', c.saldo_sistema, 'text-xl')}
+      </div>
+      <div class="flex flex-wrap items-end gap-3 border-t border-outline-variant pt-3">
+        <label class="w-36 text-xs font-semibold text-on-surface-variant">Contado
+          <input data-contado type="number" step="0.01" placeholder="0.00" value="${q ? escaparHtml(q.saldo_contado) : ''}" class="mt-1 text-right ${campo}"></label>
+        <div class="w-32 pb-2 text-sm whitespace-nowrap" data-diferencia>—</div>
+        <label class="flex-1 min-w-48 text-xs font-semibold text-on-surface-variant">Observación
+          <input data-observacion type="text" maxlength="500" placeholder="Obligatoria si hay diferencia" value="${q ? escaparHtml(q.observacion || '') : ''}" class="mt-1 font-normal ${campo}"></label>
+        <button data-guardar type="button" class="bg-primary text-white px-4 py-2 rounded-DEFAULT text-sm font-semibold hover:opacity-90">Guardar</button>
+      </div>
+      ${q ? `<p class="text-[11px] text-on-surface-variant">Cuadrado por ${escaparHtml(q.registrado_por_nombre || '—')} · ${formatearFechaHora(q.actualizado_en)}</p>` : ''}
+      ${q?.desactualizado ? `<p class="text-xs text-error">Los movimientos cambiaron después de cuadrar (antes: ${formatearMonto(q.saldo_sistema)}). Vuelve a guardar.</p>` : ''}
+    </article>`;
+}
+
+// Contado y diferencia suman solo las cuentas que ya tienen un valor escrito.
+function pintarResumen() {
+  const { cuentas } = cuadreDelDia;
+  let contado = 0;
+  let diferencia = 0;
+  let anotadas = 0;
+  cuentas.forEach((c) => {
+    const valor = document.querySelector(`#cq-cuentas [data-cuenta="${c.cuenta_id}"] [data-contado]`).value;
+    if (valor === '') return;
+    anotadas += 1;
+    contado += Number(valor);
+    diferencia += Number(valor) - Number(c.saldo_sistema);
+  });
+  const cuadradas = cuentas.filter((c) => c.cuadre && !c.cuadre.desactualizado).length;
+  document.getElementById('cq-total-sistema').textContent = formatearMonto(cuentas.reduce((s, c) => s + Number(c.saldo_sistema), 0));
+  document.getElementById('cq-total-contado').textContent = anotadas ? formatearMonto(contado) : '--';
+  document.getElementById('cq-total-diferencia').innerHTML = anotadas ? textoDiferencia(diferencia) : '--';
+  document.getElementById('cq-cuadradas').textContent = `${cuadradas} de ${cuentas.length}`;
 }
 
 function pintarCuadre() {
-  const { cuentas } = cuadreDelDia;
-  const total = cuentas.reduce((suma, c) => suma + Number(c.saldo_sistema), 0);
-  const cuadradas = cuentas.filter((c) => c.cuadre && !c.cuadre.desactualizado).length;
-  document.getElementById('cq-resumen').textContent =
-    `Total según sistema: ${formatearMonto(total)} · ${cuadradas} de ${cuentas.length} cuenta(s) cuadradas.`;
+  const { cuentas, fecha } = cuadreDelDia;
+  const lista = document.getElementById('cq-cuentas');
+  lista.innerHTML = cuentas.length
+    ? cuentas.map(tarjetaDeCuenta).join('')
+    : '<p class="text-sm text-on-surface-variant">No hay cuentas registradas.</p>';
 
-  const tabla = document.getElementById('cq-tabla');
-  tabla.innerHTML = cuentas.length
-    ? cuentas.map(filaDeCuenta).join('')
-    : '<tr><td colspan="9" class="p-4 text-center text-on-surface-variant">No hay cuentas registradas.</td></tr>';
-
-  tabla.querySelectorAll('tr[data-cuenta]').forEach((fila) => {
-    const cuenta = cuentas.find((c) => c.cuenta_id === Number(fila.dataset.cuenta));
-    const contado = fila.querySelector('[data-contado]');
+  lista.querySelectorAll('[data-cuenta]').forEach((tarjeta) => {
+    const cuenta = cuentas.find((c) => c.cuenta_id === Number(tarjeta.dataset.cuenta));
+    const contado = tarjeta.querySelector('[data-contado]');
     const actualizar = () => {
-      fila.querySelector('[data-diferencia]').innerHTML =
+      tarjeta.querySelector('[data-diferencia]').innerHTML =
         contado.value === '' ? '—' : textoDiferencia(Number(contado.value) - Number(cuenta.saldo_sistema));
     };
-    contado.addEventListener('input', actualizar);
+    contado.addEventListener('input', () => {
+      actualizar();
+      pintarResumen();
+    });
     actualizar();
-    fila.querySelector('[data-guardar]').addEventListener('click', () => guardarFila(fila));
+    tarjeta.querySelector('[data-guardar]').addEventListener('click', () => guardarFila(tarjeta));
+    tarjeta.querySelector('[data-ver]').addEventListener('click', () =>
+      window.electronAPI.navegar(`dinero.html?cuenta=${cuenta.cuenta_id}&fecha=${fecha}`));
   });
+  pintarResumen();
 }
 
 async function guardarFila(fila) {
@@ -110,7 +158,7 @@ async function guardarFila(fila) {
   const boton = fila.querySelector('[data-guardar]');
   boton.disabled = true;
   // Se conserva lo escrito en las demás filas, que al repintar se perdería.
-  const borradores = [...document.querySelectorAll('#cq-tabla tr[data-cuenta]')]
+  const borradores = [...document.querySelectorAll('#cq-cuentas [data-cuenta]')]
     .filter((otra) => otra !== fila)
     .map((otra) => [otra.dataset.cuenta, ...['[data-contado]', '[data-observacion]'].map((s) => otra.querySelector(s))])
     .filter(([, a, b]) => a.value !== a.defaultValue || b.value !== b.defaultValue)
@@ -123,7 +171,7 @@ async function guardarFila(fila) {
     document.getElementById('mensaje-error').classList.add('hidden');
     pintarCuadre();
     borradores.forEach(([id, valor, observacion]) => {
-      const otra = document.querySelector(`#cq-tabla tr[data-cuenta="${id}"]`);
+      const otra = document.querySelector(`#cq-cuentas [data-cuenta="${id}"]`);
       otra.querySelector('[data-observacion]').value = observacion;
       const campo = otra.querySelector('[data-contado]');
       campo.value = valor;

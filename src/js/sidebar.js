@@ -80,6 +80,11 @@
     }
   });
 
+  // Varias pantallas comparten un mismo enlace del menú.
+  const ENLACE_DE_PAGINA = { 'mapa_clientes.html': 'calendario.html', 'pagos.html': 'dinero.html', 'cuadre.html': 'dinero.html' };
+  const archivoActual = window.location.pathname.split('/').pop();
+  const paginaActual = ENLACE_DE_PAGINA[archivoActual] || archivoActual;
+
   // Priorizar el trabajo diario, conservando el resto en un desplegable.
   if (['gerente', 'trabajador'].includes(usuario.rol)) {
     const nav = contenedor.querySelector('.sidebar-nav');
@@ -89,11 +94,10 @@
     const otros = document.createElement('details');
     otros.id = 'sidebar-otros';
     otros.innerHTML = '<summary class="flex items-center gap-3 px-4 py-2 rounded-xl text-on-surface-variant cursor-pointer" title="Más opciones"><span class="material-symbols-outlined text-lg shrink-0">more_horiz</span><span class="sidebar-label">Más opciones</span></summary>';
-    const pagina = window.location.pathname.split('/').pop();
     [...nav.querySelectorAll('[data-nav]')].forEach((enlace) => {
       if (!principales.includes(enlace.dataset.nav)) {
         otros.appendChild(enlace);
-        if (enlace.dataset.nav === pagina) otros.open = true;
+        if (enlace.dataset.nav === paginaActual) otros.open = true;
       }
     });
     principales.forEach((pagina) => {
@@ -112,8 +116,6 @@
   }
 
   // --- Marcar como activo el enlace de la página actual ---
-  const archivoActual = window.location.pathname.split('/').pop();
-  const paginaActual = archivoActual === 'mapa_clientes.html' ? 'calendario.html' : archivoActual;
   let enlaceActivo = null;
   document.querySelectorAll('[data-nav]').forEach((enlace) => {
     if (enlace.dataset.nav === paginaActual) {

@@ -40,8 +40,26 @@ let cuentaEnEdicion = null;
     cargarMovimientos();
   });
 
+  aplicarFiltrosDeLaDireccion();
   await cargarTodo();
 })();
+
+// dinero.html?cuenta=2&fecha=2026-12-24 (desde el cuadre diario).
+function aplicarFiltrosDeLaDireccion() {
+  const parametros = new URLSearchParams(window.location.search);
+  const fecha = parametros.get('fecha');
+  const cuenta = parametros.get('cuenta');
+  if (fecha) {
+    document.getElementById('filtro-desde').value = fecha;
+    document.getElementById('filtro-hasta').value = fecha;
+  }
+  // La lista de cuentas aún no llegó: cargarCuentas conserva la opción elegida.
+  if (cuenta && /^\d+$/.test(cuenta)) {
+    const select = document.getElementById('filtro-cuenta');
+    select.add(new Option('', cuenta));
+    select.value = cuenta;
+  }
+}
 
 async function cargarTodo() {
   try {
