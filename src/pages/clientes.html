@@ -116,6 +116,37 @@
             </div>
         </div>
 
+        <!-- Condiciones del servicio: solo Gerente, igual que en la ficha del cliente -->
+        <fieldset id="nc-servicio-wrap" class="hidden border border-outline-variant rounded-DEFAULT p-3 space-y-3">
+            <legend class="px-1 text-xs font-semibold text-on-surface-variant uppercase">Servicio</legend>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="nc-tarifa" class="block text-xs text-on-surface-variant mb-1 ml-1">Honorarios mensuales ($)</label>
+                    <input id="nc-tarifa" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <div>
+                    <label for="nc-inicio" class="block text-xs text-on-surface-variant mb-1 ml-1">Inicio del servicio</label>
+                    <input id="nc-inicio" type="date" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+            </div>
+            <div id="nc-declaracion-wrap" class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="nc-periodicidad" class="block text-xs text-on-surface-variant mb-1 ml-1">Declaración de IVA</label>
+                    <select id="nc-periodicidad" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm">
+                        <option value="">Según régimen</option>
+                        <option value="mensual">Mensual</option>
+                        <option value="semestral">Semestral</option>
+                        <option value="no_aplica">No aplica</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="nc-dia" class="block text-xs text-on-surface-variant mb-1 ml-1">Día acordado (opcional)</label>
+                    <input id="nc-dia" type="number" min="1" max="28" step="1" placeholder="Según RUC" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
+                </div>
+                <p id="nc-dia-ayuda" class="col-span-2 text-xs text-on-surface-variant"></p>
+            </div>
+        </fieldset>
+
         <div>
             <label class="block text-xs text-on-surface-variant mb-1 ml-1">Medio de declaración</label>
             <input id="nc-medio-declaracion" type="text" maxlength="150" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Opcional"/>

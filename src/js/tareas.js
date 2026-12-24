@@ -6,6 +6,7 @@ let categoriasFrecuentesCache = [];
 let filtroActual = '';
 let vistaActual = 'lista';
 let esGerente = false;
+let puedeEliminar = false;
 let filtroTrabajadorId = null;
 let filtroVenceDesde = '';
 let filtroTexto = '';
@@ -32,6 +33,7 @@ const ETIQUETAS_TIPO_SRI = {
     return;
   }
   esGerente = usuario.rol === 'gerente';
+  puedeEliminar = puede(usuario, 'eliminar_tareas');
   document.getElementById('col-asignado').classList.remove('hidden');
   const estadoUrl = params.get('estado');
   if (['pendiente', 'en_proceso', 'requisitos_listos', 'completada', 'cancelada'].includes(estadoUrl)) filtroActual = estadoUrl;
@@ -321,7 +323,7 @@ function renderizarTabla() {
           <button class="p-1.5 rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-low hover:text-primary" data-ver="${t.id}" title="Ver detalle">
             <span class="material-symbols-outlined text-lg">visibility</span>
           </button>
-          ${esGerente ? `<button class="p-1.5 rounded-DEFAULT text-on-surface-variant hover:bg-error-container hover:text-error" data-eliminar="${t.id}" title="Eliminar tarea">
+          ${puedeEliminar ? `<button class="p-1.5 rounded-DEFAULT text-on-surface-variant hover:bg-error-container hover:text-error" data-eliminar="${t.id}" title="Eliminar tarea">
             <span class="material-symbols-outlined text-lg">delete</span>
           </button>` : ''}
         </div>
@@ -384,7 +386,7 @@ function renderizarTablero() {
           <button class="p-1 rounded-DEFAULT text-on-surface-variant hover:bg-surface-container-low hover:text-primary" data-ver-tarjeta="${t.id}" title="Ver detalle">
             <span class="material-symbols-outlined text-base">visibility</span>
           </button>
-          ${esGerente ? `<button class="p-1 rounded-DEFAULT text-on-surface-variant hover:bg-error-container hover:text-error" data-eliminar-tarjeta="${t.id}" title="Eliminar tarea">
+          ${puedeEliminar ? `<button class="p-1 rounded-DEFAULT text-on-surface-variant hover:bg-error-container hover:text-error" data-eliminar-tarjeta="${t.id}" title="Eliminar tarea">
             <span class="material-symbols-outlined text-base">delete</span>
           </button>` : ''}
         </div>

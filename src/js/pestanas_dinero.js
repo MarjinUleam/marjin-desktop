@@ -4,14 +4,14 @@
   const contenedor = document.getElementById('pestanas-dinero');
   if (!contenedor || !window.electronAPI) return;
 
-  const rol = window.electronAPI.storeGetSync('usuarioActual')?.rol;
+  const usuario = window.electronAPI.storeGetSync('usuarioActual');
   const actual = window.location.pathname.split('/').pop();
   const pestanas = [
     { pagina: 'dinero.html', icono: 'swap_vert', texto: 'Movimientos' },
     { pagina: 'pagos.html', icono: 'payments', texto: 'Servicios extra' },
-    // Muestra saldos: solo Gerente.
-    { pagina: 'cuadre.html', icono: 'calculate', texto: 'Cuadre diario', soloGerente: true },
-  ].filter((p) => !p.soloGerente || rol === 'gerente');
+    // Muestra saldos.
+    { pagina: 'cuadre.html', icono: 'calculate', texto: 'Cuadre diario', permiso: 'cuadre' },
+  ].filter((p) => !p.permiso || puede(usuario, p.permiso));
 
   contenedor.innerHTML = pestanas
     .map((p) => {

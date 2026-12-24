@@ -1,4 +1,7 @@
 let esGerente = false;
+let verSaldos = false;
+let administraCuentas = false;
+let puedeAnular = false;
 let cuentasCache = [];
 let movimientosCache = [];
 let movimientoAAnular = null;
@@ -9,13 +12,17 @@ let cuentaEnEdicion = null;
   if (!usuario) return;
   esGerente = usuario.rol === 'gerente';
 
-  // Solo el Gerente ve los saldos, administra las cuentas y filtra por persona.
-  if (esGerente) {
+  administraCuentas = puede(usuario, 'cuentas');
+  verSaldos = administraCuentas || puede(usuario, 'cuadre');
+  puedeAnular = puede(usuario, 'confirmar_pagos');
+
+  if (administraCuentas) {
     document.getElementById('btn-cuentas').classList.remove('hidden');
     document.getElementById('btn-cuentas').classList.add('flex');
-    document.getElementById('seccion-saldos').classList.remove('hidden');
-    document.getElementById('wrap-filtro-responsable').classList.remove('hidden');
   }
+  if (verSaldos) document.getElementById('seccion-saldos').classList.remove('hidden');
+  // El filtro por persona necesita la lista de usuarios, que es del Gerente.
+  if (esGerente) document.getElementById('wrap-filtro-responsable').classList.remove('hidden');
 
   document.getElementById('btn-nuevo-movimiento').addEventListener('click', async () => {
     if (await abrirModalMovimiento({ titulo: 'Nuevo movimiento' })) {
@@ -79,10 +86,8 @@ async function cargarCuentas() {
     '<option value="">Todas</option>' + cuentasCache.map((c) => `<option value="${c.id}">${escaparHtml(c.nombre)}${c.activa ? '' : ' (desactivada)'}</option>`).join('');
   selectCuenta.value = elegida;
 
-  if (esGerente) {
-    pintarTarjetasDeCuentas();
-    await cargarFiltroResponsable();
-  }
+  if (verSaldos) pintarTarjetasDeCuentas();
+  if (esGerente) await cargarFiltroResponsable();
 }
 
 async function cargarFiltroResponsable() {
@@ -178,7 +183,7 @@ function pintarMovimientos() {
         ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-error-container text-on-error-container" title="${escaparHtml(`${m.anulado_motivo || ''} — ${m.anulado_por_nombre || ''}`)}">Anulado</span>`
         : '';
       const accion =
-        esGerente && !m.anulado
+        puedeAnular && !m.anulado
           ? `<button class="text-error text-xs font-semibold hover:underline" data-anular="${m.id}">Anular</button>`
           : '';
       return `
@@ -252,7 +257,7 @@ function cerrarModalCuentas() {
 }
 
 async function depositarCajaEnBanco() {
-  if (!esGerente) return;
+  if (!administraCuentas) return;
   const boton = document.getElementById('cu-depositar-banco');
   if (boton.disabled) return;
   boton.disabled = true;

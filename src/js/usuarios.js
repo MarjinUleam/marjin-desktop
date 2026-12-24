@@ -4,6 +4,39 @@ let usuarioAEditarId = null;
 let usuarioAEliminarId = null;
 let listaRoles = [];
 
+// Claves de app/core/permisos.py en el servidor.
+const PERMISOS = [
+  ['cuadre', 'Cuadre diario y saldos'],
+  ['cobros', 'Honorarios y cobros mensuales'],
+  ['confirmar_pagos', 'Confirmar pagos y anular movimientos'],
+  ['cuentas', 'Administrar caja y bancos'],
+  ['declarar', 'Presentar declaraciones'],
+  ['reasignar_clientes', 'Reasignar y compartir clientes'],
+  ['eliminar_tareas', 'Eliminar tareas'],
+  ['plantillas_archivos', 'Tareas frecuentes y archivos'],
+];
+
+function esRolTrabajador(rolId) {
+  return listaRoles.find((r) => String(r.id) === String(rolId))?.codigo === 'trabajador';
+}
+
+// Las casillas solo aparecen para el rol Trabajador: los demás no las usan.
+function mostrarPermisos(prefijo) {
+  const rolId = document.getElementById(`${prefijo}-rol`).value;
+  document.getElementById(`${prefijo}-permisos-wrap`).classList.toggle('hidden', !esRolTrabajador(rolId));
+}
+
+function marcarPermisos(prefijo, otorgados) {
+  document.getElementById(`${prefijo}-permisos`).innerHTML = PERMISOS.map(([clave, texto]) =>
+    `<label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" value="${clave}" class="rounded mt-0.5" ${otorgados.includes(clave) ? 'checked' : ''}>${texto}</label>`).join('');
+  mostrarPermisos(prefijo);
+}
+
+function leerPermisos(prefijo, rolId) {
+  if (!esRolTrabajador(rolId)) return [];
+  return [...document.querySelectorAll(`#${prefijo}-permisos input:checked`)].map((c) => c.value);
+}
+
 (async function inicializar() {
   const usuario = await requerirSesion();
   if (!usuario) return;
@@ -24,6 +57,7 @@ let listaRoles = [];
   // Event Listeners Modal Nuevo
   document.getElementById('btn-nuevo-usuario').addEventListener('click', () => {
     Object.assign(document.getElementById('nu-fecha-nacimiento'), limitesNacimiento());
+    marcarPermisos('nu', []);
     document.getElementById('modal-nuevo-usuario').classList.remove('hidden');
   });
   
@@ -33,6 +67,7 @@ let listaRoles = [];
   });
   
   document.getElementById('nu-guardar').addEventListener('click', crearUsuario);
+  ['nu', 'eu'].forEach((prefijo) => document.getElementById(`${prefijo}-rol`).addEventListener('change', () => mostrarPermisos(prefijo)));
 
   document.getElementById('pt-cerrar').addEventListener('click', () => {
     document.getElementById('modal-password-temporal').classList.add('hidden');
@@ -196,7 +231,7 @@ async function crearUsuario() {
   }
 
   try {
-    const datos = { nombre, cedula, email, numero_telefonico, fecha_nacimiento, rol_id: rolId, genero };
+    const datos = { nombre, cedula, email, numero_telefonico, fecha_nacimiento, rol_id: rolId, genero, permisos: leerPermisos('nu', rolId) };
 
     const creado = await api.crearUsuario(datos);
 
@@ -231,6 +266,7 @@ function abrirModalEditar(id) {
   document.getElementById('eu-genero').value = u.genero || '';
 
   document.getElementById('eu-password').value = '';
+  marcarPermisos('eu', u.permisos || []);
   const nacimiento = document.getElementById('eu-fecha-nacimiento');
   Object.assign(nacimiento, limitesNacimiento());
   nacimiento.value = u.fecha_nacimiento || '';
@@ -275,7 +311,7 @@ async function guardarEdicionUsuario() {
   }
 
   try {
-    const datos = { nombre, cedula, email, numero_telefonico, rol_id: rolId, genero };
+    const datos = { nombre, cedula, email, numero_telefonico, rol_id: rolId, genero, permisos: leerPermisos('eu', rolId) };
     if (password) datos.password = password;
     if (fecha_nacimiento) datos.fecha_nacimiento = fecha_nacimiento;
 

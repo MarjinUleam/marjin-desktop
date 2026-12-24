@@ -1,6 +1,8 @@
 let clientesCache = [];
 let usuariosCache = [];
 let esGerente = false;
+let puedeReasignar = false;
+let puedeCobrar = false;
 let clienteAReasignar = null;
 let clienteAEditar = null;
 
@@ -8,16 +10,24 @@ let clienteAEditar = null;
   const usuario = await requerirSesion();
   if (!usuario) return;
   esGerente = usuario.rol === 'gerente';
-  document.getElementById('nc-responsabilidad-wrap').classList.toggle('hidden', !esGerente);
-  document.getElementById('btn-compartir-clientes').classList.toggle('hidden', !esGerente);
+  puedeReasignar = puede(usuario, 'reasignar_clientes');
+  puedeCobrar = puede(usuario, 'cobros');
+  document.getElementById('nc-responsabilidad-wrap').classList.toggle('hidden', !puedeReasignar);
+  document.getElementById('btn-compartir-clientes').classList.toggle('hidden', !puedeReasignar);
   document.getElementById('btn-compartir-clientes').addEventListener('click', compartirTodosClientes);
 
   // Usuarios (para el modal de reasignar) y clientes son peticiones
   // independientes: se piden en paralelo más abajo junto con cargarClientes(),
   // en vez de esperar una antes de pedir la otra.
-  const promesaUsuarios = esGerente
-    ? api.listarUsuarios().catch(() => [])
-    : Promise.resolve([]);
+  // Una trabajadora no puede consultar la lista completa de usuarios: para
+  // reasignar usa la de compañeras, que solo trae id y nombre.
+  let promesaUsuarios = Promise.resolve([]);
+  if (esGerente) promesaUsuarios = api.listarUsuarios().catch(() => []);
+  else if (puedeReasignar) {
+    promesaUsuarios = api.listarTrabajadoresParaReasignar()
+      .then((lista) => lista.map((u) => ({ ...u, activo: true, rol: { codigo: 'trabajador' } })))
+      .catch(() => []);
+  }
 
   document.getElementById('input-buscar').addEventListener('input', renderizarTabla);
   const filtroGrupo = document.createElement('select');
@@ -37,6 +47,9 @@ let clienteAEditar = null;
     document.getElementById('nc-responsabilidad').value = 'individual';
     document.getElementById('nc-regimen-tributario').value = 'por_confirmar';
     document.getElementById('nc-medio-declaracion').value = '';
+    ['nc-tarifa', 'nc-periodicidad', 'nc-dia'].forEach((id) => (document.getElementById(id).value = ''));
+    document.getElementById('nc-inicio').value = hoyISO();
+    document.getElementById('nc-servicio-wrap').classList.toggle('hidden', !puedeCobrar);
     seleccionarTipoId('nc', 'ruc');
     document.getElementById('modal-nuevo-cliente').classList.remove('hidden');
   });
@@ -46,6 +59,8 @@ let clienteAEditar = null;
   });
   document.getElementById('nc-guardar').addEventListener('click', crearCliente);
   document.getElementById('nc-ruc').addEventListener('input', soloNumerosCliente);
+  document.getElementById('nc-ruc').addEventListener('input', ajustarServicioAlta);
+  document.getElementById('nc-regimen-tributario').addEventListener('change', ajustarServicioAlta);
   document.getElementById('nc-tipo-cedula').addEventListener('click', () => seleccionarTipoId('nc', 'cedula'));
   document.getElementById('nc-tipo-ruc').addEventListener('click', () => seleccionarTipoId('nc', 'ruc'));
 
@@ -107,6 +122,53 @@ function seleccionarTipoId(prefijo, tipo) {
   }
 
   wrapTipoContribuyente.classList.toggle('hidden', !esRuc);
+  if (prefijo === 'nc') ajustarServicioAlta();
+}
+
+// Día de vencimiento según el noveno dígito del RUC (el mismo calendario que
+// usa el servidor, ver sri_service.py).
+const DIA_POR_NOVENO_DIGITO = [28, 10, 12, 14, 16, 18, 20, 22, 24, 26];
+
+// Las opciones de declaración solo aplican a quien tiene RUC.
+function ajustarServicioAlta() {
+  const inputRuc = document.getElementById('nc-ruc');
+  const esRuc = inputRuc.dataset.tipo === 'ruc';
+  document.getElementById('nc-declaracion-wrap').classList.toggle('hidden', !esRuc);
+
+  const periodicidad = document.getElementById('nc-periodicidad');
+  const popular = document.getElementById('nc-regimen-tributario').value === 'rimpe_negocio_popular';
+  // Al salir de Negocio Popular se quita el "No aplica" que se había forzado.
+  if (popular) periodicidad.value = 'no_aplica';
+  else if (periodicidad.disabled) periodicidad.value = '';
+  periodicidad.disabled = popular;
+
+  const limite = esRuc && inputRuc.value.length === 13 ? DIA_POR_NOVENO_DIGITO[Number(inputRuc.value[8])] : null;
+  document.getElementById('nc-dia').max = limite || 28;
+  document.getElementById('nc-dia-ayuda').textContent = limite
+    ? `Según el RUC vence el día ${limite}. Puedes acordar un día anterior.`
+    : 'Escribe el RUC completo para ver el día que le corresponde.';
+}
+
+// Condiciones que escribió el Gerente; null si alguna no es válida.
+function leerServicioAlta(tipo) {
+  if (!puedeCobrar) return {};
+  const tarifa = document.getElementById('nc-tarifa');
+  const dia = document.getElementById('nc-dia');
+  const esRuc = tipo === 'ruc';
+  if (!tarifa.checkValidity()) {
+    mostrarError('Los honorarios deben ser un valor positivo con máximo dos decimales.', 'nc-mensaje-error');
+    return null;
+  }
+  if (esRuc && !dia.checkValidity()) {
+    mostrarError(`El día acordado debe estar entre 1 y ${dia.max}.`, 'nc-mensaje-error');
+    return null;
+  }
+  return {
+    tarifa_mensual: tarifa.value || null,
+    inicio_servicio: document.getElementById('nc-inicio').value || null,
+    periodicidad_iva: esRuc ? document.getElementById('nc-periodicidad').value || null : null,
+    dia_atencion: esRuc && dia.value ? Number(dia.value) : null,
+  };
 }
 
 async function cargarClientes() {
@@ -153,7 +215,7 @@ function renderizarTabla() {
       if (tieneRuc) {
         acciones.push(`<button class="text-secondary text-xs font-semibold hover:underline" data-ver-calendario="${c.id}">Calendario</button>`);
       }
-      if (esGerente) {
+      if (puedeReasignar) {
         acciones.push(`<button class="text-primary text-xs font-semibold hover:underline" data-reasignar="${c.id}">Reasignar</button>`);
       }
 
@@ -241,9 +303,12 @@ async function crearCliente() {
   const email = document.getElementById('nc-email').value.trim();
 
   if (!validarDatosCliente({ nombre, ruc, telefono, email, tipo }, 'nc-mensaje-error')) return;
+  const servicio = leerServicioAlta(tipo);
+  if (!servicio) return;
 
   try {
     await api.crearCliente({
+      ...servicio,
       nombre_cliente: nombre,
       ruc_cedula: ruc,
       tipo_contribuyente: tipo === 'ruc' && tipoContribuyente ? tipoContribuyente : null,
@@ -252,7 +317,7 @@ async function crearCliente() {
       telefono: telefono || null,
       email: email || null,
       observacion: document.getElementById('nc-observacion').value.trim() || null,
-      equipo_responsable: esGerente && document.getElementById('nc-responsabilidad').value === 'equipo',
+      equipo_responsable: puedeReasignar && document.getElementById('nc-responsabilidad').value === 'equipo',
     });
 
     document.getElementById('modal-nuevo-cliente').classList.add('hidden');
@@ -347,7 +412,7 @@ async function confirmarReasignacion() {
 }
 
 async function compartirTodosClientes() {
-  if (!esGerente) return;
+  if (!puedeReasignar) return;
   const boton = document.getElementById('btn-compartir-clientes');
   if (boton.disabled) return;
   const pendientes = clientesCache.filter(c => !c.equipo_responsable).length;

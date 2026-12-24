@@ -1,11 +1,11 @@
 let pagosCache = [];
 let filtroActual = '';
-let esGerente = false;
+let puedeConfirmar = false;
 
 (async function inicializar() {
   const usuario = await requerirSesion();
   if (!usuario) return;
-  esGerente = usuario.rol === 'gerente';
+  puedeConfirmar = puede(usuario, 'confirmar_pagos');
 
   document.querySelectorAll('.filtro-pago').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -135,7 +135,7 @@ function renderizarTabla() {
         ${Number(p.total_recibido || 0) < Number(p.monto)
           ? `<button class="text-primary text-xs font-semibold hover:underline mr-2" data-recibo="${p.id}">Registrar recibo</button>`
           : ''}
-        ${esPagado || !esGerente
+        ${esPagado || !puedeConfirmar
           ? ''
           : `<button class="text-secondary text-xs font-semibold hover:underline" data-marcar="${p.id}">Marcar pagado</button>`}
       </td>

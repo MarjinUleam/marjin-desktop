@@ -5,6 +5,10 @@ let categoriaAEditarId = null;
 (async function inicializar() {
   const usuario = await requerirSesion();
   if (!usuario) return;
+  if (!puede(usuario, 'plantillas_archivos')) {
+    await window.electronAPI.navegar('tareas.html');
+    return;
+  }
 
   document.getElementById('btn-nueva-frecuente').addEventListener('click', abrirModalNueva);
   document.getElementById('tf-cancelar').addEventListener('click', () => document.getElementById('modal-frecuente').classList.add('hidden'));

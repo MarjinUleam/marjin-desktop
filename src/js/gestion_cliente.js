@@ -4,7 +4,7 @@ async function iniciarGestionCliente(cliente, usuario, seccion) {
   const boton = 'px-3 py-2 rounded-DEFAULT bg-primary text-white text-sm font-semibold';
   const tarjeta = 'bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden';
   const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  const gerente = usuario.rol === 'gerente';
+  const gerente = puede(usuario, 'cobros');
   const diaReferencia = cliente.dia_vencimiento_referencia;
   const tieneReferencia = Number.isInteger(diaReferencia);
   const base = `/api/v1/clientes/${cliente.id}`;

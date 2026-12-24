@@ -75,7 +75,8 @@
   // usabilidad, no la barrera de seguridad principal.
   document.querySelectorAll('[data-roles]').forEach((enlace) => {
     const rolesPermitidos = enlace.dataset.roles.split(',');
-    if (!rolesPermitidos.includes(usuario.rol)) {
+    const faltaPermiso = enlace.dataset.permiso && !puede(usuario, enlace.dataset.permiso);
+    if (!rolesPermitidos.includes(usuario.rol) || faltaPermiso) {
       enlace.remove();
     }
   });
@@ -174,6 +175,19 @@
     document.documentElement.classList.toggle('colapsado', nuevoEstado);
     await window.electronAPI.storeSet('sidebarColapsado', nuevoEstado);
   });
+
+  // El Administrador puede cambiar los permisos con la sesión abierta: se
+  // comprueban en cada pantalla y, si cambiaron, se vuelve a pintar.
+  if (usuario.rol === 'trabajador') {
+    api.yo()
+      .then(async (actual) => {
+        if (actual?.rol !== usuario.rol || !Array.isArray(actual.permisos)) return;
+        if ([...actual.permisos].sort().join() === [...(usuario.permisos || [])].sort().join()) return;
+        await window.electronAPI.storeSet('usuarioActual', actual);
+        window.location.reload();
+      })
+      .catch(() => {});
+  }
 
   // --- Badge de notificaciones no leídas (esto sí es async: requiere red) ---
   api.listarNotificaciones(true)

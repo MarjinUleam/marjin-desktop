@@ -1,6 +1,7 @@
 let archivosCache = [];
 let usuariosCache = [];
 let esGerente = false;
+let esGerenteReal = false;
 let usuarioActualId = null;
 
 const TIPO_INFO = {
@@ -12,7 +13,9 @@ const TIPO_INFO = {
 (async function inicializar() {
   const usuario = await requerirSesion();
   if (!usuario) return;
-  esGerente = usuario.rol === 'gerente';
+  // Aquí "gerente" es quien administra archivos y recursos.
+  esGerente = puede(usuario, 'plantillas_archivos');
+  esGerenteReal = usuario.rol === 'gerente';
   usuarioActualId = usuario.id;
 
   document.getElementById('archivos-descripcion').textContent = esGerente
@@ -49,7 +52,13 @@ const TIPO_INFO = {
   // Usuarios (para los filtros/modal de compartir) y archivos son
   // peticiones independientes: se piden en paralelo en vez de esperar una
   // antes de pedir la otra.
-  const promesaUsuarios = esGerente ? api.listarUsuarios().catch(() => []) : Promise.resolve([]);
+  let promesaUsuarios = Promise.resolve([]);
+  if (esGerenteReal) promesaUsuarios = api.listarUsuarios().catch(() => []);
+  else if (esGerente) {
+    promesaUsuarios = api.listarTrabajadoresParaReasignar()
+      .then((lista) => lista.map((u) => ({ ...u, activo: true })))
+      .catch(() => []);
+  }
   const [usuarios] = await Promise.all([promesaUsuarios, cargarArchivos()]);
 
   if (esGerente) {
@@ -128,7 +137,7 @@ function renderizarTabla() {
 }
 
 function puedeBorrar(a) {
-  if (a.tipo === 'documento_tarea') return esGerente || a.subido_por_id === usuarioActualId;
+  if (a.tipo === 'documento_tarea') return esGerenteReal || a.subido_por_id === usuarioActualId;
   // Comprobantes de pago y recursos compartidos: solo el Gerente los borra
   // (ver eliminar_comprobante/eliminar_recurso en el backend).
   return esGerente;

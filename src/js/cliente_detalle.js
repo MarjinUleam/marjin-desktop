@@ -31,7 +31,7 @@ const SECCIONES_FICHA = {
 
   try {
     if (seccion && !Object.hasOwn(SECCIONES_FICHA, seccion)) throw new Error('La sección no existe.');
-    if (SECCIONES_FICHA[seccion]?.gerente && usuario.rol !== 'gerente') {
+    if (SECCIONES_FICHA[seccion]?.gerente && !puede(usuario, 'cobros')) {
       throw new Error('Esta sección está disponible solo para la gerente.');
     }
     const cliente = await api.obtenerCliente(clienteId);
@@ -68,7 +68,7 @@ const SECCIONES_FICHA = {
 
 function pintarNavegacionFicha(clienteId, usuario, seleccionada) {
   const navegacion = document.getElementById('cl-navegacion');
-  const visibles = Object.entries(SECCIONES_FICHA).filter(([, s]) => !s.gerente || usuario.rol === 'gerente');
+  const visibles = Object.entries(SECCIONES_FICHA).filter(([, s]) => !s.gerente || puede(usuario, 'cobros'));
   const enlace = ([clave, s], compacto = false) => {
       const activa = clave === seleccionada;
       return `<a href="cliente_detalle.html?id=${encodeURIComponent(clienteId)}&seccion=${clave}" data-seccion-ficha="${clave}" ${activa ? 'aria-current="page"' : ''}

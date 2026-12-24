@@ -18,7 +18,7 @@ for (const archivo of ['pagos.js', 'detalle_tarea.js']) {
       let aperturas = 0;
       const pago = { id: 3, tarea_id: 8, tarea_titulo: 'IVA ficticio', monto: '58.00',
         total_recibido: String(recibido), estado: 'pendiente', recibos: [], comprobantes: [] };
-      const contexto = vm.createContext({ document, window: { usuarioActual: { rol: 'gerente' } },
+      const contexto = vm.createContext({ document, window: { usuarioActual: { rol: 'gerente' } }, puede: () => true,
         requerirSesion: async () => null, api: { obtenerPagoDeTarea: async () => pago },
         escaparHtml: String, formatearMonto: String, formatearFecha: String,
         abrirModalMovimiento: async () => { aperturas++; return false; }, pago });

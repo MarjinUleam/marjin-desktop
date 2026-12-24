@@ -55,7 +55,7 @@ async function cargarTodo() {
       api.obtenerTarea(tareaId), api.listarComentarios(tareaId),
       api.listarDocumentos(tareaId), api.historialTarea(tareaId),
     ]);
-    accesoDineroTarea = window.usuarioActual.rol === 'gerente' || tarea.usuario_asignado_id === window.usuarioActual.id;
+    accesoDineroTarea = puede(window.usuarioActual, 'confirmar_pagos') || tarea.usuario_asignado_id === window.usuarioActual.id;
     let movimientos = [];
     if (accesoDineroTarea) {
       [movimientos] = await Promise.all([
@@ -265,7 +265,7 @@ async function cargarPago() {
   try {
     const pago = await api.obtenerPagoDeTarea(tareaId);
     const esPagado = pago.estado === 'pagado';
-    const esGerente = window.usuarioActual && window.usuarioActual.rol === 'gerente';
+    const puedeConfirmar = puede(window.usuarioActual, 'confirmar_pagos');
     const comprobantes = pago.comprobantes || [];
     const tieneComprobantes = comprobantes.length > 0;
 
@@ -285,7 +285,7 @@ async function cargarPago() {
     let botonHtml;
     if (esPagado) {
       botonHtml = `<button class="w-full bg-surface-container-low text-on-surface-variant cursor-not-allowed py-2 rounded-DEFAULT text-sm font-semibold" disabled>Ya está pagado</button>`;
-    } else if (esGerente) {
+    } else if (puedeConfirmar) {
       botonHtml = `<button id="btn-marcar-pago" class="w-full bg-secondary text-white hover:opacity-90 py-2 rounded-DEFAULT text-sm font-semibold">Marcar como pagado</button>`;
     } else {
       botonHtml = '<p class="text-xs text-center text-on-surface-variant">Pendiente de confirmación de la gerente.</p>';
@@ -337,7 +337,7 @@ async function cargarPago() {
       </label>
     `;
 
-    if (esGerente && !esPagado) {
+    if (puedeConfirmar && !esPagado) {
       document.getElementById('btn-marcar-pago').addEventListener('click', () => marcarPago(pago.id));
     }
     document.getElementById('input-comprobante').addEventListener('change', subirComprobante);
@@ -432,7 +432,7 @@ function pintarAcciones(tarea) {
       botones.push(boton('btn-requisitos', 'fact_check', porMes ? 'Revisar preparación' : 'Requisitos listos', CLASE_BOTON_PRIMARIO));
       acciones.push(['btn-requisitos', porMes ? () => document.getElementById('btn-abrir-avances').click() : abrirModalRequisitos]);
     }
-    if (esGerente) {
+    if (puede(usuario, 'declarar')) {
       botones.push(boton('btn-declarar', 'verified', 'Declarar', CLASE_BOTON_EXITO));
       acciones.push(['btn-declarar', abrirModalDeclarar]);
     } else if (tarea.estado === 'requisitos_listos') {
@@ -766,7 +766,7 @@ async function subirDocumento(evento) {
 
 async function refrescarParticipacionTarea() {
   const tarea = await api.obtenerTarea(tareaId);
-  accesoDineroTarea = accesoDineroTarea && (window.usuarioActual.rol === 'gerente' || tarea.usuario_asignado_id === window.usuarioActual.id);
+  accesoDineroTarea = accesoDineroTarea && (puede(window.usuarioActual, 'confirmar_pagos') || tarea.usuario_asignado_id === window.usuarioActual.id);
   if (!accesoDineroTarea) document.getElementById('contenido-pago').replaceChildren();
   pintarTarea(tarea);
 }

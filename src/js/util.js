@@ -59,6 +59,13 @@ function hoyISO() {
   return fechaISOLocal();
 }
 
+// La gerente puede todo; una trabajadora, lo que el Administrador le otorgó.
+// El servidor aplica la misma regla: esto solo decide qué botones mostrar.
+function puede(usuario, permiso) {
+  if (usuario?.rol === 'gerente') return true;
+  return usuario?.rol === 'trabajador' && (usuario.permisos || []).includes(permiso);
+}
+
 function formatearMonto(valor) {
   const numero = Number(valor || 0);
   return `${numero < 0 ? '-' : ''}$${Math.abs(numero).toFixed(2)}`;

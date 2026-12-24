@@ -4,8 +4,8 @@ let cuadreDelDia = null;
 (async function inicializar() {
   const usuario = await requerirSesion();
   if (!usuario) return;
-  // El servidor también lo exige: solo el Gerente ve saldos.
-  if (usuario.rol !== 'gerente') {
+  // El servidor también lo exige.
+  if (!puede(usuario, 'cuadre')) {
     await window.electronAPI.navegar('dinero.html');
     return;
   }
