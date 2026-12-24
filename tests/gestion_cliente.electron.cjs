@@ -213,7 +213,7 @@ app.whenReady().then(async()=>{try{
   assert.equal(await js("document.querySelector('script[src*=importar_clientes]')"),null);
   assert.equal(await js("document.querySelector('#nc-sistema-facturacion, #ec-sistema-facturacion')"),null);
   assert.equal(await js("document.getElementById('nc-medio-declaracion').tagName"),'INPUT');
-  await js("document.getElementById('btn-nuevo-cliente').click();document.getElementById('nc-nombre').value='Cliente con observación';document.getElementById('nc-tipo-cedula').click();document.getElementById('nc-ruc').value='0912345679';document.getElementById('nc-observacion').value='Atención desde octubre';document.getElementById('nc-medio-declaracion').value='  Plataforma propia del cliente  ';document.getElementById('nc-guardar').click()");
+  await js("document.getElementById('btn-nuevo-cliente').click();document.getElementById('nc-nombre').value='Cliente con observación';document.getElementById('nc-tipo-cedula').click();document.getElementById('nc-ruc').value='0912345675';document.getElementById('nc-observacion').value='Atención desde octubre';document.getElementById('nc-medio-declaracion').value='  Plataforma propia del cliente  ';document.getElementById('nc-guardar').click()");
   await hasta("document.getElementById('modal-nuevo-cliente').classList.contains('hidden')");
   assert.equal(creados[0].observacion,'Atención desde octubre');
   assert.equal(creados[0].regimen_tributario,null);
@@ -223,7 +223,7 @@ app.whenReady().then(async()=>{try{
   assert.equal(await js("document.getElementById('nc-observacion').value"),'');
   assert.equal(await js("document.getElementById('nc-regimen-tributario').value"),'por_confirmar');
   assert.equal(await js("document.getElementById('nc-medio-declaracion').value"),'');
-  await js("document.getElementById('nc-nombre').value='Cliente con régimen pendiente';document.getElementById('nc-tipo-ruc').click();document.getElementById('nc-ruc').value='0912345679001';document.getElementById('nc-guardar').click()");
+  await js("document.getElementById('nc-nombre').value='Cliente con régimen pendiente';document.getElementById('nc-tipo-ruc').click();document.getElementById('nc-ruc').value='0912345675001';document.getElementById('nc-guardar').click()");
   await hasta("document.getElementById('modal-nuevo-cliente').classList.contains('hidden')");
   assert.equal(creados[1].regimen_tributario,'por_confirmar');
   assert.equal(creados[1].medio_declaracion,null);

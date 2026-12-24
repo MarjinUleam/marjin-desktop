@@ -172,8 +172,8 @@ async function crearUsuario() {
   if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(nombre)) {
     mostrarError('El nombre solo puede contener letras.', 'modal-error'); return;
   }
-  if (!/^\d{10}$/.test(cedula)) {
-    mostrarError('La cédula debe tener exactamente 10 números.', 'modal-error'); return;
+  if (!esCedulaValida(cedula)) {
+    mostrarError('La cédula ingresada no es válida.', 'modal-error'); return;
   }
   if (!/^\d{10}$/.test(numero_telefonico)) {
     mostrarError('El número telefónico debe tener exactamente 10 números.', 'modal-error'); return;
@@ -242,8 +242,13 @@ async function guardarEdicionUsuario() {
   if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(nombre)) {
     mostrarError('El nombre solo puede contener letras.', 'modal-error-editar'); return;
   }
-  if (!/^\d{10}$/.test(cedula) || !/^\d{10}$/.test(numero_telefonico)) {
-    mostrarError('Cédula y teléfono deben tener 10 números.', 'modal-error-editar'); return;
+  // La cédula solo se revisa si cambia, igual que en el servidor.
+  const anterior = listaUsuarios.find((u) => u.id == usuarioAEditarId);
+  if (cedula !== anterior?.cedula && !esCedulaValida(cedula)) {
+    mostrarError('La cédula ingresada no es válida.', 'modal-error-editar'); return;
+  }
+  if (!/^\d{10}$/.test(numero_telefonico)) {
+    mostrarError('El número telefónico debe tener exactamente 10 números.', 'modal-error-editar'); return;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     mostrarError('Ingresa un correo electrónico válido.', 'modal-error-editar'); return;

@@ -197,21 +197,16 @@ function abrirModalReasignar() {
   document.getElementById('modal-reasignar').classList.remove('hidden');
 }
 
-function validarDatosCliente({ nombre, ruc, telefono, email, tipo }, idError) {
+function validarDatosCliente({ nombre, ruc, telefono, email, tipo, documentoAnterior }, idError) {
   if (!nombre || !ruc) {
     mostrarError('El nombre y el RUC/Cédula son obligatorios.', idError);
     return false;
   }
 
-  const longitudEsperada = tipo === 'ruc' ? 13 : 10;
-  const regex = new RegExp(`^\\d{${longitudEsperada}}$`);
-  if (!regex.test(ruc)) {
-    mostrarError(
-      tipo === 'ruc'
-        ? 'El RUC debe contener exactamente 13 números, sin letras ni espacios.'
-        : 'La cédula debe contener exactamente 10 números, sin letras ni espacios.',
-      idError
-    );
+  // Un documento que ya estaba guardado no se vuelve a revisar, igual que en el servidor.
+  const esValido = tipo === 'ruc' ? esRucValido : esCedulaValida;
+  if (ruc !== documentoAnterior && !esValido(ruc)) {
+    mostrarError(tipo === 'ruc' ? 'El RUC ingresado no es válido.' : 'La cédula ingresada no es válida.', idError);
     return false;
   }
 
@@ -306,7 +301,8 @@ async function guardarEdicionCliente() {
   const telefono = document.getElementById('ec-telefono').value.trim();
   const email = document.getElementById('ec-email').value.trim();
 
-  if (!validarDatosCliente({ nombre, ruc, telefono, email, tipo }, 'ec-mensaje-error')) return;
+  const documentoAnterior = clientesCache.find((c) => c.id == clienteAEditar)?.ruc_cedula;
+  if (!validarDatosCliente({ nombre, ruc, telefono, email, tipo, documentoAnterior }, 'ec-mensaje-error')) return;
 
   try {
     await api.editarCliente(clienteAEditar, {
