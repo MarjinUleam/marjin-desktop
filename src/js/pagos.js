@@ -22,6 +22,7 @@ let puedeConfirmar = false;
 
   const inputDesde = document.getElementById('filtro-fecha-desde');
   const inputHasta = document.getElementById('filtro-fecha-hasta');
+  enlazarRango(inputDesde, inputHasta);
   inputDesde.addEventListener('change', renderizarTabla);
   inputHasta.addEventListener('change', renderizarTabla);
 
@@ -33,7 +34,7 @@ let puedeConfirmar = false;
 
   // El selector de mes arranca en el mes actual, listo para "Descargar mes"
   // sin que el usuario tenga que elegirlo la primera vez.
-  document.getElementById('mes-descarga').value = new Date().toISOString().slice(0, 7);
+  document.getElementById('mes-descarga').value = hoyISO().slice(0, 7);
 
   document.getElementById('btn-exportar-pagos').addEventListener('click', async () => {
     try {

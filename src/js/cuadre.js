@@ -35,7 +35,14 @@ function moverDia(dias) {
 
 async function cargarCuadre() {
   const fecha = document.getElementById('cq-fecha').value;
-  if (!fecha) return;
+  // Mientras se teclea el año aparecen fechas incompletas (0002-…).
+  if (!fecha || fecha < '2000-01-01') return;
+  if (fecha > hoyISO()) {
+    document.getElementById('cq-fecha').value = hoyISO();
+    await cargarCuadre();
+    mostrarError('No se puede cuadrar un día futuro.');
+    return;
+  }
   ['mensaje-error', 'mensaje-ok'].forEach((id) => document.getElementById(id).classList.add('hidden'));
   document.getElementById('cq-siguiente').disabled = fecha >= hoyISO();
   cuadreDelDia = null;
@@ -92,7 +99,7 @@ function tarjetaDeCuenta(c) {
       </div>
       <div class="flex flex-wrap items-end gap-3 border-t border-outline-variant pt-3">
         <label class="w-36 text-xs font-semibold text-on-surface-variant">Contado
-          <input data-contado type="number" step="0.01" placeholder="0.00" value="${q ? escaparHtml(q.saldo_contado) : ''}" class="mt-1 text-right ${campo}"></label>
+          <input data-contado type="number" step="0.01" ${c.tipo === 'caja' ? 'min="0" ' : ''}placeholder="0.00" value="${q ? escaparHtml(q.saldo_contado) : ''}" class="mt-1 text-right ${campo}"></label>
         <div class="w-32 pb-2 text-sm whitespace-nowrap" data-diferencia>—</div>
         <label class="flex-1 min-w-48 text-xs font-semibold text-on-surface-variant">Observación
           <input data-observacion type="text" maxlength="500" placeholder="Obligatoria si hay diferencia" value="${q ? escaparHtml(q.observacion || '') : ''}" class="mt-1 font-normal ${campo}"></label>
@@ -150,9 +157,15 @@ function pintarCuadre() {
 }
 
 async function guardarFila(fila) {
-  const contado = fila.querySelector('[data-contado]').value;
-  if (contado === '') {
+  const campoContado = fila.querySelector('[data-contado]');
+  const contado = campoContado.value;
+  if (contado === '' && !campoContado.validity.badInput) {
     mostrarError('Escribe cuánto contaste antes de guardar.');
+    return;
+  }
+  const errorContado = errorDeMonto(campoContado, 'Contado');
+  if (errorContado) {
+    mostrarError(errorContado);
     return;
   }
   const boton = fila.querySelector('[data-guardar]');

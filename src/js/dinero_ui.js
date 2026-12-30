@@ -277,10 +277,17 @@ async function guardarMovimiento() {
 
   const monto = parseFloat(document.getElementById('mv-monto').value);
   if (!(monto > 0)) return errorDeMovimiento('Ingresa un monto mayor a 0.');
+  const errorMonto = errorDeMonto(document.getElementById('mv-monto'), 'Monto');
+  if (errorMonto) return errorDeMovimiento(errorMonto);
+  // Los límites del calendario no impiden teclear otra fecha.
+  const fecha = document.getElementById('mv-fecha');
+  if (fecha.validity.badInput || (fecha.value && (fecha.value > hoyISO() || fecha.value < '2000-01-01'))) {
+    return errorDeMovimiento('Revisa la fecha: no puede estar en el futuro.');
+  }
 
   const base = {
     monto,
-    fecha: document.getElementById('mv-fecha').value || null,
+    fecha: fecha.value || null,
     responsable_id: null,
     observacion: document.getElementById('mv-observacion').value.trim() || null,
   };

@@ -25,7 +25,7 @@ async function iniciarGestionCliente(cliente, usuario, seccion) {
         </div>
       </div></fieldset>
       <fieldset class="border-t border-outline-variant pt-4"><legend class="font-semibold text-sm">Servicio</legend><div class="grid md:grid-cols-2 gap-4 mt-3">
-        <label class="text-sm">Inicio del servicio<input id="gc-inicio" type="date" value="${h(cliente.inicio_servicio || '')}" class="${campo}"></label>
+        <label class="text-sm">Inicio del servicio<input id="gc-inicio" type="date" min="2000-01-01" max="${sumarAnios(hoyISO(), 1)}" value="${h(cliente.inicio_servicio || '')}" class="${campo}"></label>
         <label class="text-sm">Honorarios mensuales<input id="gc-tarifa" type="number" min="0" step="0.01" value="${cliente.tarifa_mensual ?? ''}" class="${campo}"></label>
       </div></fieldset>
       <button class="${boton}">Guardar</button><span id="gc-condicion-estado" role="status" class="ml-3 text-sm"></span>
@@ -125,7 +125,7 @@ async function iniciarGestionCliente(cliente, usuario, seccion) {
     modal.innerHTML = `<h3 class="text-lg font-semibold mb-4">${meses[mes-1]} ${periodoAnio}</h3><form class="space-y-3">
       <label class="block text-sm">Importe del mes<input name="importe" required type="number" min="0" step="0.01" value="${fila.monto ?? cliente.tarifa_mensual ?? ''}" class="${campo}"></label>
       <label class="block text-sm">Dinero recibido<input name="monto" type="number" min="0.01" step="0.01" value="${Number(fila.saldo ?? fila.monto ?? cliente.tarifa_mensual ?? 0) || ''}" class="${campo}"></label>
-      <label class="block text-sm">Fecha de pago<input name="fecha" type="date" required value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}" class="${campo}"></label>
+      <label class="block text-sm">Fecha de pago<input name="fecha" type="date" required min="2000-01-01" max="${hoyISO()}" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}-${String(new Date().getDate()).padStart(2,'0')}" class="${campo}"></label>
       <label class="block text-sm">Cuenta receptora<select name="cuenta" class="${campo}" required><option value="">Selecciona una cuenta</option>${cuentas.map(c=>`<option value="${c.id}">${h(c.nombre)} · ${c.tipo==='caja'?'Efectivo':'Transferencia'}</option>`).join('')}</select></label>
       <p class="text-xs text-on-surface-variant">Recibido por ${h(usuario.nombre)}. El ingreso se registra en Caja/Bancos.</p>
       <div class="space-y-2 text-sm">${fila.recibos.map(r=>`<div class="border-t border-outline-variant pt-2">${h(r.fecha)} · ${formatearMonto(r.monto)} · ${h(r.cuenta)} · ${h(r.recibido_por)} ${r.anulado?'(Anulado)':`<button type="button" data-anular="${r.movimiento_id}" class="text-error">Anular</button>`}</div>`).join('')}</div>

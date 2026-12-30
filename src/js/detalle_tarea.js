@@ -361,7 +361,7 @@ async function cargarPago() {
     contenedor.dataset.sinPago = '1';
     contenedor.innerHTML = `
       <p class="text-sm text-on-surface-variant">Sin cobro extra registrado.</p>
-      <input id="input-monto-pago" type="number" step="0.01" min="0" placeholder="Importe del servicio extra"
+      <input id="input-monto-pago" type="number" step="0.01" min="0.01" placeholder="Importe del servicio extra"
              class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"/>
       <div id="msg-crear-pago" class="hidden text-xs text-error"></div>
       <button id="btn-registrar-pago" class="w-full bg-primary text-white py-2 rounded-DEFAULT text-sm font-semibold hover:opacity-90">
@@ -377,8 +377,9 @@ async function registrarPago() {
   const monto = parseFloat(input.value);
   const msg = document.getElementById('msg-crear-pago');
 
-  if (!monto || monto <= 0) {
-    msg.textContent = 'Ingresa un valor válido, mayor a 0.';
+  const errorMonto = errorDeMonto(input, 'Importe', { obligatorio: true });
+  if (errorMonto) {
+    msg.textContent = errorMonto;
     msg.classList.remove('hidden');
     return;
   }

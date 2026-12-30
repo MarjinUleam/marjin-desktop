@@ -84,7 +84,7 @@ const ETIQUETAS_TIPO_SRI = {
       document.getElementById('nt-frecuente-buscar').value = t.nombre;
       document.getElementById('nt-titulo').value = t.nombre;
       if (t.descripcion_sugerida) document.getElementById('nt-descripcion').value = t.descripcion_sugerida;
-      if (t.precio_sugerido != null) document.getElementById('nt-monto').value = t.precio_sugerido;
+      if (Number(t.precio_sugerido) > 0) document.getElementById('nt-monto').value = t.precio_sugerido;
       // La plantilla trae la estructura: un retiro pide banco y monto, una declaración sigue su flujo.
       document.getElementById('nt-tipo').value = t.tipo || 'otro';
       actualizarCamposDeTipo();
@@ -128,6 +128,7 @@ const ETIQUETAS_TIPO_SRI = {
     actualizarBadgeFiltros();
     renderizarVistaActual();
   });
+  enlazarRango(document.getElementById('filtro-vence-desde'), document.getElementById('filtro-vence-hasta'));
   document.getElementById('filtro-vence-desde').addEventListener('change', (evento) => {
     filtroVenceDesde = evento.target.value;
     actualizarBadgeFiltros();
@@ -459,6 +460,7 @@ async function abrirModalNuevaTarea() {
     (id) => (document.getElementById(id).value = '')
   );
   document.getElementById('nt-vencimiento').min = hoyISO();
+  document.getElementById('nt-vencimiento').max = sumarAnios(hoyISO(), 5);
   document.getElementById('nt-cliente-resultados').classList.add('hidden');
   document.getElementById('nt-frecuente-resultados').classList.add('hidden');
 
@@ -565,6 +567,12 @@ async function crearTarea() {
     errorEl.classList.remove('hidden');
     return;
   }
+  // badInput: fecha a medio escribir o inexistente; sin esto la tarea se crearía sin vencimiento.
+  if (document.getElementById('nt-vencimiento').validity.badInput || vencimiento > sumarAnios(hoyISO(), 5)) {
+    errorEl.textContent = 'Revisa la fecha de vencimiento: está incompleta o supera los 5 años.';
+    errorEl.classList.remove('hidden');
+    return;
+  }
   if (!titulo || (clienteObligatorio && !clienteId) || (necesitaAsignada && !usuarioId)) {
     errorEl.textContent = necesitaAsignada
       ? `Título${clienteObligatorio ? ', cliente' : ''} y trabajador asignado son obligatorios.`
@@ -578,6 +586,14 @@ async function crearTarea() {
   const montoOperacion = parseFloat(document.getElementById('nt-monto-operacion').value);
   if (esBancaria && (!bancoId || !(montoOperacion > 0))) {
     errorEl.textContent = `Un ${tipo === 'retiro' ? 'retiro' : 'depósito'} necesita el banco y el monto de la operación.`;
+    errorEl.classList.remove('hidden');
+    return;
+  }
+
+  const errorMonto = (esBancaria && errorDeMonto(document.getElementById('nt-monto-operacion'), 'Monto de la operación'))
+    || errorDeMonto(document.getElementById('nt-monto'), 'Cobro extra');
+  if (errorMonto) {
+    errorEl.textContent = errorMonto;
     errorEl.classList.remove('hidden');
     return;
   }

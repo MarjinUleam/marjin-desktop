@@ -136,6 +136,10 @@
       mostrarMensaje('msg-password', 'La contraseña debe tener al menos 6 caracteres.', 'error');
       return;
     }
+    if (!nueva.trim()) {
+      mostrarMensaje('msg-password', 'La contraseña no puede estar formada solo por espacios.', 'error');
+      return;
+    }
     if (nueva !== confirmar) {
       mostrarMensaje('msg-password', 'Las contraseñas no coinciden.', 'error');
       return;
@@ -160,6 +164,10 @@
 
   async function guardarTelefono() {
     const telefono = document.getElementById('cfg-telefono').value.trim();
+    if (!esCelularValido(telefono)) {
+      mostrarMensaje('msg-telefono', 'El teléfono debe ser un celular de 10 números que empiece con 09.', 'error');
+      return;
+    }
     try {
       const actualizado = await api.actualizarMiPerfil({ numero_telefonico: telefono });
       await guardarUsuarioActualizado(actualizado);
@@ -196,9 +204,16 @@ function mostrarMensaje(idContenedor, texto, tipo) {
 }
 
 async function guardarServidor() {
-  const url = document.getElementById('cfg-api-url').value.trim();
-  if (!url) {
-    mostrarMensaje('msg-servidor', 'Ingresa una URL válida.', 'error');
+  const url = document.getElementById('cfg-api-url').value.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
+    mostrarMensaje('msg-servidor', 'Ingresa una dirección válida, empezando con http:// o https://', 'error');
+    return;
+  }
+  // Una dirección equivocada dejaría la app sin conexión.
+  try {
+    await api.verificarServidor(url);
+  } catch (error) {
+    mostrarMensaje('msg-servidor', 'No se guardó: ' + error.message, 'error');
     return;
   }
   await window.electronAPI.storeSet('apiBaseUrl', url);

@@ -38,6 +38,7 @@ let cuentaEnEdicion = null;
   document.getElementById('an-cancelar').addEventListener('click', () => document.getElementById('modal-anular').classList.add('hidden'));
   document.getElementById('an-confirmar').addEventListener('click', confirmarAnulacion);
 
+  enlazarRango(document.getElementById('filtro-desde'), document.getElementById('filtro-hasta'));
   ['filtro-cuenta', 'filtro-tipo', 'filtro-responsable', 'filtro-desde', 'filtro-hasta', 'filtro-anulados'].forEach((id) => {
     document.getElementById(id).addEventListener('change', cargarMovimientos);
   });
@@ -337,7 +338,12 @@ async function guardarCuenta() {
   if (!nombre) return errorDeCuenta('Escribe el nombre de la cuenta.');
   const saldoTexto = document.getElementById('cu-saldo').value;
   const saldo = saldoTexto === '' ? 0 : parseFloat(saldoTexto);
-  if (isNaN(saldo)) return errorDeCuenta('El saldo inicial no es un número válido.');
+  const errorSaldo = errorDeMonto(document.getElementById('cu-saldo'), 'Saldo inicial');
+  if (errorSaldo) return errorDeCuenta(errorSaldo);
+  // Un banco puede estar sobregirado; en la caja solo hay efectivo.
+  if (document.getElementById('cu-tipo').value === 'caja' && saldo < 0 && saldo !== Number(cuentaEnEdicion?.saldo_inicial)) {
+    return errorDeCuenta('El saldo inicial de la caja no puede ser negativo.');
+  }
   const numero = document.getElementById('cu-numero').value.trim() || null;
 
   try {

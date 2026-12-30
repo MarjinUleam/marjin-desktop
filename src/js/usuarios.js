@@ -43,7 +43,7 @@ function leerPermisos(prefijo, rolId) {
 
   // --- Filtros en tiempo real para inputs (Crear y Editar) ---
   const soloNumeros = (e) => { e.target.value = e.target.value.replace(/\D/g, ''); };
-  const soloLetras = (e) => { e.target.value = e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g, ''); };
+  const soloLetras = (e) => { e.target.value = e.target.value.replace(/[^\p{L}\s.'’-]/gu, ''); };
 
   document.getElementById('nu-cedula').addEventListener('input', soloNumeros);
   document.getElementById('nu-telefono').addEventListener('input', soloNumeros);
@@ -194,9 +194,7 @@ async function cargarUsuarios() {
 
 // Mismas reglas que el servidor: entre 18 y 100 años cumplidos.
 function limitesNacimiento() {
-  const [anio, resto] = [Number(hoyISO().slice(0, 4)), hoyISO().slice(4)];
-  const dia = resto === '-02-29' ? '-02-28' : resto;
-  return { min: `${anio - 100}${dia}`, max: `${anio - 18}${dia}` };
+  return { min: sumarAnios(hoyISO(), -100), max: sumarAnios(hoyISO(), -18) };
 }
 
 async function crearUsuario() {
@@ -212,16 +210,16 @@ async function crearUsuario() {
     mostrarError('Todos los campos son obligatorios.', 'modal-error'); return;
   }
 
-  if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(nombre)) {
-    mostrarError('El nombre solo puede contener letras.', 'modal-error'); return;
+  if (!esNombreValido(nombre)) {
+    mostrarError('El nombre solo puede contener letras y debe tener al menos 3 caracteres.', 'modal-error'); return;
   }
   if (!esCedulaValida(cedula)) {
     mostrarError('La cédula ingresada no es válida.', 'modal-error'); return;
   }
-  if (!/^\d{10}$/.test(numero_telefonico)) {
-    mostrarError('El número telefónico debe tener exactamente 10 números.', 'modal-error'); return;
+  if (!esCelularValido(numero_telefonico)) {
+    mostrarError('El teléfono debe ser un celular de 10 números que empiece con 09.', 'modal-error'); return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!esEmailValido(email)) {
     mostrarError('Ingresa un correo electrónico válido.', 'modal-error'); return;
   }
 
@@ -286,18 +284,18 @@ async function guardarEdicionUsuario() {
   if (!nombre || !cedula || !email || !numero_telefonico || !rolId) {
     mostrarError('Todos los campos básicos son obligatorios.', 'modal-error-editar'); return;
   }
-  if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(nombre)) {
-    mostrarError('El nombre solo puede contener letras.', 'modal-error-editar'); return;
-  }
-  // La cédula solo se revisa si cambia, igual que en el servidor.
+  // Lo que ya estaba guardado solo se revisa si cambia, igual que en el servidor.
   const anterior = listaUsuarios.find((u) => u.id == usuarioAEditarId);
+  if (nombre !== anterior?.nombre && !esNombreValido(nombre)) {
+    mostrarError('El nombre solo puede contener letras y debe tener al menos 3 caracteres.', 'modal-error-editar'); return;
+  }
   if (cedula !== anterior?.cedula && !esCedulaValida(cedula)) {
     mostrarError('La cédula ingresada no es válida.', 'modal-error-editar'); return;
   }
-  if (!/^\d{10}$/.test(numero_telefonico)) {
-    mostrarError('El número telefónico debe tener exactamente 10 números.', 'modal-error-editar'); return;
+  if (numero_telefonico !== anterior?.numero_telefonico && !esCelularValido(numero_telefonico)) {
+    mostrarError('El teléfono debe ser un celular de 10 números que empiece con 09.', 'modal-error-editar'); return;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!esEmailValido(email)) {
     mostrarError('Ingresa un correo electrónico válido.', 'modal-error-editar'); return;
   }
   const fecha_nacimiento = document.getElementById('eu-fecha-nacimiento').value;

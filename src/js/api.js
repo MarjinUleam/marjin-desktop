@@ -42,6 +42,13 @@ async function obtenerToken() {
   return await window.electronAPI.storeGet('accessToken');
 }
 
+// FastAPI describe los errores de formato con una lista de objetos: sin esto se vería "[object Object]".
+function textoDeError(detalle, porDefecto) {
+  if (typeof detalle === 'string' && detalle) return detalle;
+  if (Array.isArray(detalle)) return 'Revisa los datos: hay valores incompletos o no válidos.';
+  return porDefecto;
+}
+
 /**
  * Función central de peticiones. Agrega automáticamente el token JWT,
  * y si el backend responde 401 (sesión inválida/expirada), redirige al login.
@@ -70,7 +77,7 @@ async function apiFetch(ruta, opciones = {}) {
     let detalle = 'Ocurrió un error inesperado';
     try {
       const cuerpo = await respuesta.json();
-      detalle = cuerpo.detail || detalle;
+      detalle = textoDeError(cuerpo.detail, detalle);
     } catch (_) {}
     const error = new Error(detalle);
     error.status = respuesta.status;
@@ -98,7 +105,7 @@ async function descargarArchivo(ruta, nombreSugerido) {
   if (!respuesta.ok) {
     let detalle = 'No se pudo generar el archivo';
     try {
-      detalle = (await respuesta.json()).detail || detalle;
+      detalle = textoDeError((await respuesta.json()).detail, detalle);
     } catch (_) {}
     throw new Error(detalle);
   }
@@ -156,7 +163,7 @@ const api = {
 
     if (!respuesta.ok) {
       const cuerpo = await respuesta.json().catch(() => ({}));
-      throw new Error(cuerpo.detail || 'Correo o contraseña incorrectos');
+      throw new Error(textoDeError(cuerpo.detail, 'Correo o contraseña incorrectos'));
     }
     return leerRespuestaApi(respuesta); // { access_token, token_type }
   },

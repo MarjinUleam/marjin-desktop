@@ -174,11 +174,11 @@
         </div>
         <div>
             <label class="block text-xs font-medium text-on-surface-variant mb-1">Título</label>
-            <input id="nt-titulo" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Ej: Declaración IVA Octubre"/>
+            <input id="nt-titulo" maxlength="200" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="Ej: Declaración IVA Octubre"/>
         </div>
         <div>
             <label class="block text-xs font-medium text-on-surface-variant mb-1">Descripción (opcional)</label>
-            <textarea id="nt-descripcion" rows="2" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></textarea>
+            <textarea id="nt-descripcion" maxlength="5000" rows="2" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm"></textarea>
         </div>
         <div class="relative">
             <label id="nt-label-cliente" class="block text-xs font-medium text-on-surface-variant mb-1">Cliente</label>
@@ -230,7 +230,7 @@
             </div>
             <div id="nt-wrap-monto">
                 <label id="nt-label-monto" class="block text-xs font-medium text-on-surface-variant mb-1">Monto (opcional)</label>
-                <input id="nt-monto" type="number" step="0.01" min="0" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="0.00"/>
+                <input id="nt-monto" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 bg-surface-container-low border border-outline-variant rounded-DEFAULT text-sm" placeholder="0.00"/>
             </div>
         </div>
 
@@ -242,6 +242,7 @@
 </div>
 
 <script src="../js/util.js"></script>
+<script src="../js/validaciones.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/sidebar.js"></script>
 <script src="../js/tareas_ui.js"></script>

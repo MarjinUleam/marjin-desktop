@@ -211,6 +211,11 @@ async function subirRecurso() {
     return;
   }
 
+  if (archivo.size === 0) {
+    mostrarError('El archivo está vacío.', 'modal-error-recurso');
+    return;
+  }
+
   try {
     await api.subirRecurso(nombre, archivo);
     cerrarModalSubirRecurso();

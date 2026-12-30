@@ -15,6 +15,7 @@
     "test:calendario-ui": "node tests/run-ui.cjs calendario.electron.cjs",
     "test:equipo-ui": "node tests/run-ui.cjs declaraciones_equipo.electron.cjs",
     "test:clientes-equipo-ui": "node tests/run-ui.cjs clientes_equipo.electron.cjs",
+    "test:validaciones-ui": "node tests/run-ui.cjs validaciones.electron.cjs",
     "test:mapa-clientes-ui": "node tests/run-ui.cjs mapa_clientes.electron.cjs",
     "build:css": "tailwindcss -c tailwind.config.cjs -i ./src/css/tailwind-input.css -o ./src/css/tailwind-build.css --minify",
     "watch:css": "tailwindcss -c tailwind.config.cjs -i ./src/css/tailwind-input.css -o ./src/css/tailwind-build.css --watch",

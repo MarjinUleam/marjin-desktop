@@ -102,6 +102,12 @@ async function guardarFrecuente() {
     return;
   }
 
+  const errorPrecio = errorDeMonto(document.getElementById('tf-precio'), 'Precio sugerido');
+  if (errorPrecio) {
+    mostrarError(errorPrecio, 'tf-mensaje-error');
+    return;
+  }
+
   const datos = {
     nombre,
     descripcion_sugerida: descripcion || null,
